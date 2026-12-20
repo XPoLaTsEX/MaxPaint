@@ -9,6 +9,11 @@ public class Mountains implements Sticker {
     }
 
     @Override
+    public int depth() {
+        return 2;
+    }
+
+    @Override
     public float scale() {
         return 2.2f;
     }

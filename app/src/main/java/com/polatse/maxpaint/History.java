@@ -31,8 +31,7 @@ public class History {
     }
 
     public void release() {
-        for (Bitmap b : marks.values()) b.recycle();
-        marks.clear();
+        trim();
         actions.clear();
         dropped = 0;
         if (base != null) base.recycle();
@@ -49,12 +48,24 @@ public class History {
             }
         }
         int abs = dropped + actions.size();
-        if (abs % EVERY == 0) marks.put(abs, current.copy(Bitmap.Config.ARGB_8888, false));
+        if (abs % EVERY != 0) return;
+        try {
+            marks.put(abs, current.copy(Bitmap.Config.ARGB_8888, false));
+        } catch (OutOfMemoryError e) {
+            trim();
+        }
     }
 
-    public boolean undo(Bitmap target, Canvas canvas) {
-        if (actions.isEmpty()) return false;
-        actions.remove(actions.size() - 1);
+    /** Frees the checkpoints; undo then replays from the base. */
+    public void trim() {
+        for (Bitmap b : marks.values()) b.recycle();
+        marks.clear();
+    }
+
+    /** Undoes the last action and returns it, or null when there is nothing to undo. */
+    public Action undo(Bitmap target, Canvas canvas) {
+        if (actions.isEmpty()) return null;
+        Action undone = actions.remove(actions.size() - 1);
         int abs = dropped + actions.size();
         while (!marks.isEmpty() && marks.lastKey() > abs) {
             marks.remove(marks.lastKey()).recycle();
@@ -65,6 +76,6 @@ public class History {
         target.eraseColor(Color.WHITE);
         canvas.drawBitmap(from, 0, 0, null);
         for (int i = start; i < actions.size(); i++) actions.get(i).apply(target, canvas);
-        return true;
+        return undone;
     }
 }

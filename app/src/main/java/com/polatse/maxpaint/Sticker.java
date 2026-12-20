@@ -14,4 +14,17 @@ public interface Sticker {
     float scale();
 
     void draw(Canvas c);
+
+    /**
+     * Depth in the family picture: a sticker goes behind every placed sticker with a higher depth.
+     * Clouds 1, mountains 2, house 3, tree 4, people and flowers 5. Animals all share 0.
+     */
+    default int depth() {
+        return 0;
+    }
+
+    /** Clouds: always placed up in the sky. */
+    default boolean sky() {
+        return false;
+    }
 }

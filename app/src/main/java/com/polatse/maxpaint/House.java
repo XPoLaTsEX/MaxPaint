@@ -9,6 +9,11 @@ public class House implements Sticker {
     }
 
     @Override
+    public int depth() {
+        return 3;
+    }
+
+    @Override
     public float scale() {
         return 1.5f;
     }

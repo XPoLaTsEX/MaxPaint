@@ -10,6 +10,11 @@ public class Brother implements Sticker {
     }
 
     @Override
+    public int depth() {
+        return 5;
+    }
+
+    @Override
     public float scale() {
         return 0.75f;
     }

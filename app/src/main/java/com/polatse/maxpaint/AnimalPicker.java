@@ -20,7 +20,7 @@ public class AnimalPicker extends LinearLayout {
         buttons = new StickerButton[animals.length];
         for (int i = 0; i < animals.length; i++) {
             Sticker s = animals[i];
-            buttons[i] = new StickerButton(a, s);
+            buttons[i] = new StickerButton(a, s, null);
             buttons[i].setBackgroundResource(R.drawable.key_bg);
             buttons[i].setOnClickListener(v -> onPick.accept(s));
         }

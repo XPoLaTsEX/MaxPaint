@@ -40,6 +40,8 @@
 - Animal stickers: horse, dog, cat, cow, pig, duck, fish, bird.
 - Colouring mode (2026-12-20): 5th home button. Child picks an animal from a big grid; it fills the page as an outline (same Java drawings as the stickers). Undo stops at the outline. New-drawing button shows the picker again. Eraser can erase the outline (paint layer only).
 - Family stickers (Phase 10): mom, dad, brother, sister, house, tree, mountains, cloud, flower. Family mode shows only these. Sun is part of the background, not a sticker. People follow the user's reference style: round-cornered heads, big round eyes with pupils, hair, arms at the sides; thinner outline than animals.
+- Family depth (Phase 11): back to front clouds, mountains, house, tree, people + flowers. A sticker placed later is cut out where nearer stickers stand; same depth = placing order. Clouds snap up into the sky (above the hills). Placed family stickers are saved per drawing (id.front).
+- Sticker repeat (Phase 11): hold a sticker button 2 s (orange ring) to keep it; every tap places a copy until a tool or another sticker is picked.
 - Release: privacy policy ("no data collected") on GitHub Pages. App icon: user-provided artwork (foreground 432x432 PNG, safe zone central 264x264, or SVG; background color/PNG; 512x512 Play PNG). Placeholder icon until Phase 11.
 
 ## Phases

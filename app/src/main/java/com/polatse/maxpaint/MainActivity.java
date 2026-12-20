@@ -65,9 +65,8 @@ public class MainActivity extends Activity {
         center = new LinearLayout(this);
         center.setOrientation(LinearLayout.VERTICAL);
         center.addView(canvasFrame, new LinearLayout.LayoutParams(-1, 0, 1));
-        int bar = (int) (ButtonBar.THICKNESS_DP * getResources().getDisplayMetrics().density);
-        center.addView(stickerBar, new LinearLayout.LayoutParams(-1, bar));
-        center.addView(familyBar, new LinearLayout.LayoutParams(-1, bar));
+        center.addView(stickerBar, new LinearLayout.LayoutParams(-1, -2));
+        center.addView(familyBar, new LinearLayout.LayoutParams(-1, -2));
         applyMode();
 
         root = new LinearLayout(this);
@@ -144,7 +143,7 @@ public class MainActivity extends Activity {
         gallery.load(id, b -> {
             if (b == null && MODE_COLOR.equals(mode)) pickAnimal();
             if (b == null || !m.equals(mode)) return;
-            drawView.load(b);
+            drawView.load(b, gallery.people(id));
             b.recycle();
             drawingId = id;
         });
@@ -180,7 +179,8 @@ public class MainActivity extends Activity {
         Bitmap b = drawView.snapshot();
         if (b == null) return;
         drawView.markSaved();
-        drawingId = gallery.save(drawingId, b, drawView.backdrop(), drawView.getWidth(), drawView.getHeight(), mode);
+        drawingId = gallery.save(drawingId, b, drawView.backdrop(), drawView.getWidth(), drawView.getHeight(), mode,
+                drawView.people());
         prefs.setLast(mode, drawingId);
     }
 
@@ -205,14 +205,14 @@ public class MainActivity extends Activity {
             mode = gallery.mode(id);
             modeLoaded = true;
             applyMode();
-            drawView.load(b);
+            drawView.load(b, gallery.people(id));
             b.recycle();
             drawingId = null;
         });
     }
 
-    private void pickSticker(Sticker s) {
-        drawView.setSticker(s);
+    private void pickSticker(Sticker s, boolean repeat) {
+        drawView.setSticker(s, repeat);
         toolBar.pause();
     }
 
@@ -228,7 +228,7 @@ public class MainActivity extends Activity {
         familyBar.setVisibility(family ? View.VISIBLE : View.GONE);
         drawView.setScene(family);
         if (drawView.hasSticker()) {
-            drawView.setSticker(null);
+            drawView.setSticker(null, false);
             clearBars();
             toolBar.resume();
         }
@@ -271,6 +271,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_RUNNING_LOW) drawView.trimMemory();
+    }
+
+    @Override
     protected void onDestroy() {
         sounds.release();
         super.onDestroy();
@@ -284,7 +290,7 @@ public class MainActivity extends Activity {
 
     private void applyOrientation(Configuration config) {
         boolean landscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE;
-        int bar = (int) (ButtonBar.THICKNESS_DP * getResources().getDisplayMetrics().density);
+        int bar = LinearLayout.LayoutParams.WRAP_CONTENT;
         root.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         colorBar.setVertical(landscape);
         toolBar.setVertical(landscape);

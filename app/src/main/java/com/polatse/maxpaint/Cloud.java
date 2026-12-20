@@ -9,6 +9,16 @@ public class Cloud implements Sticker {
     }
 
     @Override
+    public int depth() {
+        return 1;
+    }
+
+    @Override
+    public boolean sky() {
+        return true;
+    }
+
+    @Override
     public float scale() {
         return 0.9f;
     }

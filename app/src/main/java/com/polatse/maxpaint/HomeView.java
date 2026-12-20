@@ -44,6 +44,7 @@ public class HomeView extends LinearLayout {
         for (int i = 0; i < buttons.length; i++) {
             if (i % cols == 0) {
                 row = new LinearLayout(getContext());
+                row.setGravity(Gravity.CENTER_HORIZONTAL);
                 addView(row);
             }
             LayoutParams lp = new LayoutParams(size - 2 * m, size - 2 * m);

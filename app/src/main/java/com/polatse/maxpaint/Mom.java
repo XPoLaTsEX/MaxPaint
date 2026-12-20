@@ -10,6 +10,11 @@ public class Mom implements Sticker {
     }
 
     @Override
+    public int depth() {
+        return 5;
+    }
+
+    @Override
     public float scale() {
         return 1.08f;
     }

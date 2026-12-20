@@ -12,6 +12,8 @@ import android.util.SparseArray;
 import android.view.MotionEvent;
 import android.view.View;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 public class DrawView extends View {
@@ -29,6 +31,8 @@ public class DrawView extends View {
     private static final int RAYS = 0xFFFFC828;
     /** Horizon as a fraction of the view height. */
     private static final float HORIZON = 0.62f;
+    /** Hill tops above the horizon, as a fraction of the view height. */
+    private static final float HILLS = 0.12f;
 
     private final SparseArray<Stroke> strokes = new SparseArray<>();
     private final Random random = new Random();
@@ -41,6 +45,8 @@ public class DrawView extends View {
     private Shape shape = Shape.CIRCLE;
     /** Picked sticker: the next tap places one copy, then the brush is back. */
     private Sticker sticker;
+    /** Held sticker button: every tap places another copy until a tool is chosen. */
+    private boolean repeat;
     private Runnable onStickerPlaced;
     private int color = Color.BLACK;
     private Sounds sounds;
@@ -48,6 +54,13 @@ public class DrawView extends View {
     /** Family mode: the page starts as sky + grass; the eraser paints it back. */
     private boolean scene;
     private Bitmap backdrop;
+    /** Lowest y a cloud may reach: the top of the hills on the current backdrop. */
+    private float skyBottom;
+    /** Untouched new page: on rotation it is redrawn for the new shape (sky/grass, colouring outline). */
+    private boolean untouched;
+    private Sticker pageSticker;
+    /** Stickers on this page, in placing order; a later one goes behind nearer ones (Sticker.depth). */
+    private final List<StickerPlace> people = new ArrayList<>();
 
     public DrawView(Context context) {
         super(context);
@@ -64,8 +77,9 @@ public class DrawView extends View {
         scene = on;
     }
 
-    public void setSticker(Sticker sticker) {
+    public void setSticker(Sticker sticker, boolean repeat) {
         this.sticker = sticker;
+        this.repeat = sticker != null && repeat;
     }
 
     public void setOnStickerPlaced(Runnable r) {
@@ -90,7 +104,9 @@ public class DrawView extends View {
 
     public void undo() {
         if (history == null || group != null) return;
-        if (history.undo(bitmap, bitmapCanvas)) {
+        Action undone = history.undo(bitmap, bitmapCanvas);
+        if (undone != null) {
+            if (undone instanceof ActionGroup) people.removeAll(((ActionGroup) undone).parts());
             dirty = true;
             invalidate();
         }
@@ -107,7 +123,22 @@ public class DrawView extends View {
 
     /** Copy of the paint layer, or null before layout. */
     public Bitmap snapshot() {
-        return bitmap == null ? null : bitmap.copy(Bitmap.Config.ARGB_8888, true);
+        if (bitmap == null) return null;
+        try {
+            return bitmap.copy(Bitmap.Config.ARGB_8888, true);
+        } catch (OutOfMemoryError e) {
+            trimMemory();
+            try {
+                return bitmap.copy(Bitmap.Config.ARGB_8888, true);
+            } catch (OutOfMemoryError again) {
+                return null;
+            }
+        }
+    }
+
+    /** Low memory: drop undo checkpoints (undo still works, by replaying from the base). */
+    public void trimMemory() {
+        if (history != null) history.trim();
     }
 
     /** The sky/grass page under the drawing, or null on a white page. Never changed after creation. */
@@ -115,15 +146,23 @@ public class DrawView extends View {
         return backdrop;
     }
 
-    /** Replaces the drawing with a saved paint layer; undo starts from it. */
-    public void load(Bitmap saved) {
+    /** Stickers on the page, for saving. */
+    public List<StickerPlace> people() {
+        return new ArrayList<>(people);
+    }
+
+    /** Replaces the drawing with a saved paint layer and its people; undo starts from it. */
+    public void load(Bitmap saved, List<StickerPlace> savedPeople) {
         if (bitmap == null) return;
         strokes.clear();
         group = null;
         blank();
+        people.clear();
+        people.addAll(savedPeople);
         bitmapCanvas.drawBitmap(saved, 0, 0, null);
         history.reset(bitmap);
         dirty = false;
+        untouched = false;
         invalidate();
     }
 
@@ -134,6 +173,7 @@ public class DrawView extends View {
         float side = Math.min(getWidth(), getHeight()) * 0.9f;
         StickerPlace.draw(bitmapCanvas, s, (getWidth() - side) / 2, (getHeight() - side) / 2, side);
         history.reset(bitmap);
+        pageSticker = s;
         invalidate();
     }
 
@@ -142,8 +182,11 @@ public class DrawView extends View {
         strokes.clear();
         group = null;
         blank();
+        people.clear();
         history.reset(bitmap);
         dirty = false;
+        untouched = true;
+        pageSticker = null;
         invalidate();
     }
 
@@ -152,12 +195,19 @@ public class DrawView extends View {
         int side = Math.max(getResources().getDisplayMetrics().widthPixels,
                 getResources().getDisplayMetrics().heightPixels);
         side = Math.max(side, Math.max(w, h));
-        if (side <= 0 || (bitmap != null && bitmap.getWidth() >= side)) return;
+        if (side <= 0) return;
+        if (bitmap != null && bitmap.getWidth() >= side) {
+            if (!untouched || (w == oldw && h == oldh)) return;
+            if (pageSticker != null) page(pageSticker);
+            else if (scene) clear();
+            return;
+        }
         Bitmap fresh = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(fresh);
         c.drawColor(Color.WHITE);
         if (scene) {
             backdrop = makeBackdrop(side, w, h);
+            skyBottom = (h > 0 ? h : side) * (HORIZON - HILLS);
             c.drawBitmap(backdrop, 0, 0, null);
         }
         if (bitmap != null) {
@@ -169,6 +219,7 @@ public class DrawView extends View {
         strokes.clear();
         group = null;
         if (history == null) history = new History(bitmap); else history.reset(bitmap);
+        untouched = true;
     }
 
     /** Empty page: white, or sky + grass in scene mode. */
@@ -179,6 +230,7 @@ public class DrawView extends View {
             return;
         }
         backdrop = makeBackdrop(bitmap.getWidth(), getWidth(), getHeight());
+        skyBottom = (getHeight() > 0 ? getHeight() : bitmap.getWidth()) * (HORIZON - HILLS);
         bitmapCanvas.drawBitmap(backdrop, 0, 0, null);
     }
 
@@ -194,7 +246,7 @@ public class DrawView extends View {
         c.drawRect(0, 0, side, hz, p);
         p.setShader(null);
         p.setColor(HILL);
-        c.drawOval(-viewW * 0.3f, hz - viewH * 0.12f, viewW * 0.6f, hz + viewH * 0.2f, p);
+        c.drawOval(-viewW * 0.3f, hz - viewH * HILLS, viewW * 0.6f, hz + viewH * 0.2f, p);
         c.drawOval(viewW * 0.35f, hz - viewH * 0.09f, viewW * 1.3f, hz + viewH * 0.2f, p);
         p.setShader(new LinearGradient(0, hz, 0, viewH, GRASS_TOP, GRASS_LOW, Shader.TileMode.CLAMP));
         c.drawRect(0, hz, side, side, p);
@@ -261,6 +313,7 @@ public class DrawView extends View {
                 if (group != null && !group.isEmpty()) {
                     history.add(group, bitmap);
                     dirty = true;
+                    untouched = false;
                 }
                 group = null;
                 break;
@@ -271,13 +324,20 @@ public class DrawView extends View {
 
     private void down(int id, float x, float y) {
         if (sticker != null) {
-            StickerPlace sp = new StickerPlace(sticker, x, y, STICKER_DP * sticker.scale() * density);
+            float side = STICKER_DP * sticker.scale() * density;
+            if (sticker.sky() && backdrop != null) {
+                y = Math.min(y, skyBottom - side * (StickerPlace.CLOUD_BOTTOM - 0.5f));
+            }
+            StickerPlace sp = new StickerPlace(sticker, x, y, side, people);
             sp.apply(bitmap, bitmapCanvas);
+            people.add(sp);
             group.add(sp);
             if (sounds != null) sounds.pop();
-            sticker = null;
-            tool = Tool.BRUSH;
-            if (onStickerPlaced != null) onStickerPlaced.run();
+            if (!repeat) {
+                sticker = null;
+                tool = Tool.BRUSH;
+                if (onStickerPlaced != null) onStickerPlaced.run();
+            }
         } else if (tool == Tool.FILL) {
             if (isBackdrop((int) x, (int) y)) return;
             Fill f = new Fill((int) x, (int) y, color, Math.round(POCKET_DP * POCKET_DP * density * density));

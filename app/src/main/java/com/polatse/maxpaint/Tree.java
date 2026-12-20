@@ -9,6 +9,11 @@ public class Tree implements Sticker {
     }
 
     @Override
+    public int depth() {
+        return 4;
+    }
+
+    @Override
     public float scale() {
         return 1.5f;
     }

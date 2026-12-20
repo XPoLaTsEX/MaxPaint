@@ -14,6 +14,10 @@ public class ActionGroup implements Action {
         parts.add(a);
     }
 
+    public List<Action> parts() {
+        return parts;
+    }
+
     public boolean isEmpty() {
         return parts.isEmpty();
     }
