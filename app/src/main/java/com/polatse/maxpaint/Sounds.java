@@ -11,7 +11,7 @@ import android.os.SystemClock;
 import java.io.File;
 import java.io.IOException;
 
-/** Brush, pencil and eraser loops that play only while a finger moves, pop for fill/stamp, one mute flag. */
+/** Brush, pencil, spray and eraser loops that play only while a finger moves, pop for fill/stamp, one mute flag. */
 public class Sounds {
     private static final String PREFS = "settings";
     private static final String KEY_MUTED = "muted";
@@ -21,6 +21,7 @@ public class Sounds {
     private final SharedPreferences prefs;
     private final Loop brush;
     private final Loop pencil;
+    private final Loop spray;
     private final Loop eraser;
     private final int pop;
     private boolean muted;
@@ -30,7 +31,7 @@ public class Sounds {
         prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         muted = prefs.getBoolean(KEY_MUTED, false);
         pool = new SoundPool.Builder()
-                .setMaxStreams(4)
+                .setMaxStreams(6)
                 .setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_GAME)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -39,6 +40,7 @@ public class Sounds {
         Handler handler = new Handler(Looper.getMainLooper());
         brush = new Loop(pool, handler, pool.load(context, R.raw.brush, 1), 0.8f, 1f);
         pencil = new Loop(pool, handler, pool.load(context, R.raw.pencil, 1), 0.8f, 1f);
+        spray = new Loop(pool, handler, pool.load(context, R.raw.spray, 1), 0.6f, 1f);
         eraser = new Loop(pool, handler, pool.load(context, R.raw.eraser, 1), 0.7f, 0.85f);
         pop = load(new File(context.getCacheDir(), "pop.wav"), Wav.pop());
     }
@@ -57,6 +59,7 @@ public class Sounds {
         if (muted) return;
         if (tool == Tool.ERASER) eraser.moved(dp);
         else if (tool == Tool.PENCIL) pencil.moved(dp);
+        else if (tool == Tool.SPRAY) spray.moved(dp);
         else brush.moved(dp);
     }
 
@@ -71,6 +74,7 @@ public class Sounds {
     public void stop() {
         brush.stop();
         pencil.stop();
+        spray.stop();
         eraser.stop();
     }
 
