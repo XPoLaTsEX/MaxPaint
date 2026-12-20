@@ -5,6 +5,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Shader;
 import android.util.SparseArray;
@@ -19,8 +20,13 @@ public class DrawView extends View {
     private static final int STAMP_RADIUS_DP = 70;
     private static final int POCKET_DP = 8;
     private static final int STICKER_DP = 240;
-    private static final int SKY = 0xFFBDE4FF;
-    private static final int GRASS = 0xFF9BD873;
+    private static final int SKY_TOP = 0xFF78C3F5;
+    private static final int SKY_LOW = 0xFFCDECFF;
+    private static final int HILL = 0xFFAADE82;
+    private static final int GRASS_TOP = 0xFF8CCE64;
+    private static final int GRASS_LOW = 0xFF6EB450;
+    private static final int SUN = 0xFFFFD63C;
+    private static final int RAYS = 0xFFFFC828;
     /** Horizon as a fraction of the view height. */
     private static final float HORIZON = 0.62f;
 
@@ -101,7 +107,12 @@ public class DrawView extends View {
 
     /** Copy of the paint layer, or null before layout. */
     public Bitmap snapshot() {
-        return bitmap == null ? null : bitmap.copy(Bitmap.Config.ARGB_8888, false);
+        return bitmap == null ? null : bitmap.copy(Bitmap.Config.ARGB_8888, true);
+    }
+
+    /** The sky/grass page under the drawing, or null on a white page. Never changed after creation. */
+    public Bitmap backdrop() {
+        return backdrop;
     }
 
     /** Replaces the drawing with a saved paint layer; undo starts from it. */
@@ -146,7 +157,7 @@ public class DrawView extends View {
         Canvas c = new Canvas(fresh);
         c.drawColor(Color.WHITE);
         if (scene) {
-            backdrop = makeBackdrop(side, h);
+            backdrop = makeBackdrop(side, w, h);
             c.drawBitmap(backdrop, 0, 0, null);
         }
         if (bitmap != null) {
@@ -167,18 +178,45 @@ public class DrawView extends View {
             backdrop = null;
             return;
         }
-        backdrop = makeBackdrop(bitmap.getWidth(), getHeight());
+        backdrop = makeBackdrop(bitmap.getWidth(), getWidth(), getHeight());
         bitmapCanvas.drawBitmap(backdrop, 0, 0, null);
     }
 
-    /** Flat sky with grass below the horizon, so the bucket fills each one whole. */
-    private static Bitmap makeBackdrop(int side, int viewH) {
+    /** Sky, hills, grass and a fixed sun (top left, clear of the parent lock corner). */
+    private static Bitmap makeBackdrop(int side, int viewW, int viewH) {
+        if (viewW <= 0) viewW = side;
+        if (viewH <= 0) viewH = side;
+        float hz = viewH * HORIZON;
         Bitmap b = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
-        b.eraseColor(SKY);
-        Paint p = new Paint();
-        p.setColor(GRASS);
-        new Canvas(b).drawRect(0, Math.round((viewH > 0 ? viewH : side) * HORIZON), side, side, p);
+        Canvas c = new Canvas(b);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new LinearGradient(0, 0, 0, hz, SKY_TOP, SKY_LOW, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, side, hz, p);
+        p.setShader(null);
+        p.setColor(HILL);
+        c.drawOval(-viewW * 0.3f, hz - viewH * 0.12f, viewW * 0.6f, hz + viewH * 0.2f, p);
+        c.drawOval(viewW * 0.35f, hz - viewH * 0.09f, viewW * 1.3f, hz + viewH * 0.2f, p);
+        p.setShader(new LinearGradient(0, hz, 0, viewH, GRASS_TOP, GRASS_LOW, Shader.TileMode.CLAMP));
+        c.drawRect(0, hz, side, side, p);
+        p.setShader(null);
+        float sx = viewW * 0.16f, sy = viewH * 0.13f, sr = Math.min(viewW, viewH) * 0.075f;
+        p.setColor(RAYS);
+        p.setStrokeWidth(sr * 0.16f);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        for (int i = 0; i < 12; i++) {
+            double a = i * Math.PI / 6;
+            float cos = (float) Math.cos(a), sin = (float) Math.sin(a);
+            c.drawLine(sx + cos * sr * 1.25f, sy + sin * sr * 1.25f, sx + cos * sr * 1.7f, sy + sin * sr * 1.7f, p);
+        }
+        p.setColor(SUN);
+        c.drawCircle(sx, sy, sr, p);
         return b;
+    }
+
+    /** True on a pixel that still shows the sky/grass page: the bucket leaves those alone. */
+    private boolean isBackdrop(int x, int y) {
+        if (backdrop == null || x < 0 || y < 0 || x >= bitmap.getWidth() || y >= bitmap.getHeight()) return false;
+        return bitmap.getPixel(x, y) == backdrop.getPixel(x, y);
     }
 
     @Override
@@ -241,6 +279,7 @@ public class DrawView extends View {
             tool = Tool.BRUSH;
             if (onStickerPlaced != null) onStickerPlaced.run();
         } else if (tool == Tool.FILL) {
+            if (isBackdrop((int) x, (int) y)) return;
             Fill f = new Fill((int) x, (int) y, color, Math.round(POCKET_DP * POCKET_DP * density * density));
             if (!f.changes(bitmap)) return;
             f.apply(bitmap, bitmapCanvas);

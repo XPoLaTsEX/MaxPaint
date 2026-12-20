@@ -180,7 +180,7 @@ public class MainActivity extends Activity {
         Bitmap b = drawView.snapshot();
         if (b == null) return;
         drawView.markSaved();
-        drawingId = gallery.save(drawingId, b, drawView.getWidth(), drawView.getHeight(), mode);
+        drawingId = gallery.save(drawingId, b, drawView.backdrop(), drawView.getWidth(), drawView.getHeight(), mode);
         prefs.setLast(mode, drawingId);
     }
 

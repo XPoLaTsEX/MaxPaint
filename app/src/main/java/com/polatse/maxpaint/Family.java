@@ -4,7 +4,7 @@ package com.polatse.maxpaint;
 public final class Family {
     public static final Sticker[] ALL = {
             new Mom(), new Dad(), new Brother(), new Sister(), new House(), new Tree(),
-            new Mountains(), new Sun(), new Cloud(), new Flower()
+            new Mountains(), new Cloud(), new Flower()
     };
 
     private Family() {

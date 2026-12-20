@@ -8,7 +8,7 @@ import android.graphics.RectF;
 
 /** Drawing helpers for Java stickers: every part is white with a thick black outline, ready for the child to colour. */
 public final class Ink {
-    private static final float OUTLINE = 3f;
+    public static final float OUTLINE = 3f;
     private static final Paint FILL = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint LINE = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint DOT = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -42,9 +42,19 @@ public final class Ink {
     }
 
     public static void rect(Canvas c, float l, float t, float r, float b) {
+        rect(c, l, t, r, b, 2);
+    }
+
+    /** Rounded box with corner radius rad. */
+    public static void rect(Canvas c, float l, float t, float r, float b, float rad) {
         R.set(l, t, r, b);
-        c.drawRoundRect(R, 2, 2, FILL);
-        c.drawRoundRect(R, 2, 2, LINE);
+        c.drawRoundRect(R, rad, rad, FILL);
+        c.drawRoundRect(R, rad, rad, LINE);
+    }
+
+    /** Outline width for the next shapes; people use a thinner line, then reset to OUTLINE. */
+    public static void setOutline(float w) {
+        LINE.setStrokeWidth(w);
     }
 
     /** Closed polygon from x,y pairs. */
@@ -72,13 +82,17 @@ public final class Ink {
         shape(c, all);
     }
 
-    /** Face: two eye dots and a smile, centred at x,y. */
-    public static void face(Canvas c, float x, float y, float w) {
-        dot(c, x - w * 0.35f, y - w * 0.15f, w * 0.1f);
-        dot(c, x + w * 0.35f, y - w * 0.15f, w * 0.1f);
+    /** Round eye: white ball with outline and a black pupil. */
+    public static void eye(Canvas c, float x, float y, float r) {
+        circle(c, x, y, r);
+        dot(c, x + r * 0.2f, y + r * 0.15f, r * 0.42f);
+    }
+
+    /** Smile line centred at x,y, w wide. */
+    public static void smile(Canvas c, float x, float y, float w) {
         Path m = new Path();
-        m.moveTo(x - w * 0.3f, y + w * 0.2f);
-        m.quadTo(x, y + w * 0.5f, x + w * 0.3f, y + w * 0.2f);
+        m.moveTo(x - w / 2, y);
+        m.quadTo(x, y + w * 0.45f, x + w / 2, y);
         line(c, m);
     }
 

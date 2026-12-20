@@ -46,12 +46,13 @@ public class Gallery {
 
     /**
      * Saves paint (and recycles it) in the background, skipping a blank canvas.
-     * id null starts a new drawing. Returns the id used.
+     * id null starts a new drawing. Returns the id used. With a backdrop, pixels still showing it
+     * are saved transparent, so reopening draws the current background under the child's work.
      */
-    public String save(String id, Bitmap paint, int viewW, int viewH, String mode) {
+    public String save(String id, Bitmap paint, Bitmap backdrop, int viewW, int viewH, String mode) {
         String use = id != null ? id : String.valueOf(System.currentTimeMillis());
         worker.execute(() -> {
-            write(use, paint, viewW, viewH, mode);
+            write(use, paint, backdrop, viewW, viewH, mode);
             paint.recycle();
             prune();
         });
@@ -108,7 +109,7 @@ public class Gallery {
         });
     }
 
-    private void write(String id, Bitmap paint, int w, int h, String mode) {
+    private void write(String id, Bitmap paint, Bitmap backdrop, int w, int h, String mode) {
         Rect box = "family".equals(mode) ? new Rect(0, 0, 1, 1) : content(paint);
         if (box == null) return;
         box.union(0, 0, Math.min(w, paint.getWidth()), Math.min(h, paint.getHeight()));
@@ -119,6 +120,7 @@ public class Gallery {
         c.drawColor(Color.WHITE);
         c.drawBitmap(paint, box, new Rect(0, 0, thumb.getWidth(), thumb.getHeight()),
                 new Paint(Paint.FILTER_BITMAP_FLAG));
+        if (backdrop != null) strip(paint, backdrop);
         try {
             writeAtomic(file(id, ".png"), paint, null);
             writeAtomic(file(id, ".txt"), null, mode.getBytes(StandardCharsets.UTF_8));
@@ -136,6 +138,20 @@ public class Gallery {
             else out.write(bytes);
         }
         if (!tmp.renameTo(f)) throw new IOException("rename " + f);
+    }
+
+    /** Makes pixels that match the backdrop transparent. paint must be mutable and the same size. */
+    private static void strip(Bitmap paint, Bitmap backdrop) {
+        int w = Math.min(paint.getWidth(), backdrop.getWidth());
+        int h = Math.min(paint.getHeight(), backdrop.getHeight());
+        int[] row = new int[w], bg = new int[w];
+        paint.setHasAlpha(true);
+        for (int y = 0; y < h; y++) {
+            paint.getPixels(row, 0, w, 0, y, w, 1);
+            backdrop.getPixels(bg, 0, w, 0, y, w, 1);
+            for (int x = 0; x < w; x++) if (row[x] == bg[x]) row[x] = 0;
+            paint.setPixels(row, 0, w, 0, y, w, 1);
+        }
     }
 
     /** Bounding box of non-white pixels, or null when blank. */
