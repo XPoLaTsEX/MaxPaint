@@ -17,6 +17,7 @@ public class MainActivity extends Activity {
     private FrameLayout canvasFrame;
     private LinearLayout center;
     private StickerBar stickerBar;
+    private StickerBar familyBar;
     private ColorBar colorBar;
     private ToolBar toolBar;
     private DrawView drawView;
@@ -43,17 +44,15 @@ public class MainActivity extends Activity {
         sounds = new Sounds(this);
         drawView.setSounds(sounds);
         colorBar = new ColorBar(this, drawView::setColor);
-        stickerBar = new StickerBar(this, Animals.ALL, s -> {
-            drawView.setSticker(s);
-            toolBar.pause();
-        });
+        stickerBar = new StickerBar(this, Animals.ALL, this::pickSticker);
+        familyBar = new StickerBar(this, Family.ALL, this::pickSticker);
         toolBar = new ToolBar(this, t -> {
             drawView.setTool(t);
-            stickerBar.clear();
+            clearBars();
         }, drawView::setShape, drawView::undo, this::clearAll, this::showHome);
         drawView.setColor(colorBar.firstColor());
         drawView.setOnStickerPlaced(() -> {
-            stickerBar.clear();
+            clearBars();
             toolBar.selectBrush();
         });
 
@@ -68,6 +67,7 @@ public class MainActivity extends Activity {
         center.addView(canvasFrame, new LinearLayout.LayoutParams(-1, 0, 1));
         int bar = (int) (ButtonBar.THICKNESS_DP * getResources().getDisplayMetrics().density);
         center.addView(stickerBar, new LinearLayout.LayoutParams(-1, bar));
+        center.addView(familyBar, new LinearLayout.LayoutParams(-1, bar));
         applyMode();
 
         root = new LinearLayout(this);
@@ -211,13 +211,25 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Sticker strip only in Sticker mode; leaving it drops the picked sticker. */
+    private void pickSticker(Sticker s) {
+        drawView.setSticker(s);
+        toolBar.pause();
+    }
+
+    private void clearBars() {
+        stickerBar.clear();
+        familyBar.clear();
+    }
+
+    /** Animal strip in Sticker mode, family strip + sky page in Family mode; switching drops the picked sticker. */
     private void applyMode() {
-        boolean stickers = MODE_STICKER.equals(mode);
-        stickerBar.setVisibility(stickers ? View.VISIBLE : View.GONE);
-        if (!stickers && drawView.hasSticker()) {
+        boolean family = MODE_FAMILY.equals(mode);
+        stickerBar.setVisibility(MODE_STICKER.equals(mode) ? View.VISIBLE : View.GONE);
+        familyBar.setVisibility(family ? View.VISIBLE : View.GONE);
+        drawView.setScene(family);
+        if (drawView.hasSticker()) {
             drawView.setSticker(null);
-            stickerBar.clear();
+            clearBars();
             toolBar.resume();
         }
     }

@@ -57,5 +57,15 @@
     <string name="sticker_duck">Duck</string>
     <string name="sticker_fish">Fish</string>
     <string name="sticker_bird">Bird</string>
+    <string name="sticker_mom">Mom</string>
+    <string name="sticker_dad">Dad</string>
+    <string name="sticker_brother">Brother</string>
+    <string name="sticker_sister">Sister</string>
+    <string name="sticker_house">House</string>
+    <string name="sticker_tree">Tree</string>
+    <string name="sticker_mountains">Mountains</string>
+    <string name="sticker_sun">Sun</string>
+    <string name="sticker_cloud">Cloud</string>
+    <string name="sticker_flower">Flower</string>
     <string name="mode_color">Animal colouring pages</string>
 </resources>

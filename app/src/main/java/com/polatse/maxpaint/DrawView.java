@@ -2,8 +2,11 @@ package com.polatse.maxpaint;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Shader;
 import android.util.SparseArray;
 import android.view.MotionEvent;
 import android.view.View;
@@ -16,6 +19,10 @@ public class DrawView extends View {
     private static final int STAMP_RADIUS_DP = 70;
     private static final int POCKET_DP = 8;
     private static final int STICKER_DP = 240;
+    private static final int SKY = 0xFFBDE4FF;
+    private static final int GRASS = 0xFF9BD873;
+    /** Horizon as a fraction of the view height. */
+    private static final float HORIZON = 0.62f;
 
     private final SparseArray<Stroke> strokes = new SparseArray<>();
     private final Random random = new Random();
@@ -32,6 +39,9 @@ public class DrawView extends View {
     private int color = Color.BLACK;
     private Sounds sounds;
     private boolean dirty;
+    /** Family mode: the page starts as sky + grass; the eraser paints it back. */
+    private boolean scene;
+    private Bitmap backdrop;
 
     public DrawView(Context context) {
         super(context);
@@ -41,6 +51,11 @@ public class DrawView extends View {
     public void setTool(Tool tool) {
         this.tool = tool;
         sticker = null;
+    }
+
+    /** Sky + grass start page (Family mode). Takes effect at the next clear or load. */
+    public void setScene(boolean on) {
+        scene = on;
     }
 
     public void setSticker(Sticker sticker) {
@@ -94,7 +109,7 @@ public class DrawView extends View {
         if (bitmap == null) return;
         strokes.clear();
         group = null;
-        bitmap.eraseColor(Color.WHITE);
+        blank();
         bitmapCanvas.drawBitmap(saved, 0, 0, null);
         history.reset(bitmap);
         dirty = false;
@@ -115,7 +130,7 @@ public class DrawView extends View {
         if (bitmap == null) return;
         strokes.clear();
         group = null;
-        bitmap.eraseColor(Color.WHITE);
+        blank();
         history.reset(bitmap);
         dirty = false;
         invalidate();
@@ -130,6 +145,10 @@ public class DrawView extends View {
         Bitmap fresh = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(fresh);
         c.drawColor(Color.WHITE);
+        if (scene) {
+            backdrop = makeBackdrop(side, h);
+            c.drawBitmap(backdrop, 0, 0, null);
+        }
         if (bitmap != null) {
             c.drawBitmap(bitmap, 0, 0, null);
             bitmap.recycle();
@@ -139,6 +158,27 @@ public class DrawView extends View {
         strokes.clear();
         group = null;
         if (history == null) history = new History(bitmap); else history.reset(bitmap);
+    }
+
+    /** Empty page: white, or sky + grass in scene mode. */
+    private void blank() {
+        if (!scene) {
+            bitmap.eraseColor(Color.WHITE);
+            backdrop = null;
+            return;
+        }
+        backdrop = makeBackdrop(bitmap.getWidth(), getHeight());
+        bitmapCanvas.drawBitmap(backdrop, 0, 0, null);
+    }
+
+    /** Flat sky with grass below the horizon, so the bucket fills each one whole. */
+    private static Bitmap makeBackdrop(int side, int viewH) {
+        Bitmap b = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+        b.eraseColor(SKY);
+        Paint p = new Paint();
+        p.setColor(GRASS);
+        new Canvas(b).drawRect(0, Math.round((viewH > 0 ? viewH : side) * HORIZON), side, side, p);
+        return b;
     }
 
     @Override
@@ -213,7 +253,11 @@ public class DrawView extends View {
             group.add(st);
             if (sounds != null) sounds.pop();
         } else if (strokes.size() < MAX_FINGERS) {
-            Stroke s = new Stroke(tool, tool.makePaint(color, density), x, y);
+            Paint p = tool.makePaint(color, density);
+            if (tool == Tool.ERASER && backdrop != null) {
+                p.setShader(new BitmapShader(backdrop, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+            }
+            Stroke s = new Stroke(tool, p, x, y);
             strokes.put(id, s);
             if (tool == Tool.SPRAY) spray(s, x, y);
         }

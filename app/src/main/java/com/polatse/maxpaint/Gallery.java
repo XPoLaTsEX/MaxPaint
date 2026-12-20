@@ -109,7 +109,7 @@ public class Gallery {
     }
 
     private void write(String id, Bitmap paint, int w, int h, String mode) {
-        Rect box = content(paint);
+        Rect box = "family".equals(mode) ? new Rect(0, 0, 1, 1) : content(paint);
         if (box == null) return;
         box.union(0, 0, Math.min(w, paint.getWidth()), Math.min(h, paint.getHeight()));
         float s = Math.min(1f, (float) THUMB / Math.max(box.width(), box.height()));

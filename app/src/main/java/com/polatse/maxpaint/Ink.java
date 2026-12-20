@@ -61,6 +61,27 @@ public final class Ink {
         c.drawCircle(x, y, r, DOT);
     }
 
+    /** Union of circles (x, y, r triples) as one outlined shape: tree crown, cloud. */
+    public static void blob(Canvas c, float... xyr) {
+        Path all = new Path();
+        for (int i = 0; i < xyr.length; i += 3) {
+            Path p = new Path();
+            p.addCircle(xyr[i], xyr[i + 1], xyr[i + 2], Path.Direction.CW);
+            all.op(p, Path.Op.UNION);
+        }
+        shape(c, all);
+    }
+
+    /** Face: two eye dots and a smile, centred at x,y. */
+    public static void face(Canvas c, float x, float y, float w) {
+        dot(c, x - w * 0.35f, y - w * 0.15f, w * 0.1f);
+        dot(c, x + w * 0.35f, y - w * 0.15f, w * 0.1f);
+        Path m = new Path();
+        m.moveTo(x - w * 0.3f, y + w * 0.2f);
+        m.quadTo(x, y + w * 0.5f, x + w * 0.3f, y + w * 0.2f);
+        line(c, m);
+    }
+
     /** Black line only (curly tails, legs). */
     public static void line(Canvas c, Path p) {
         c.drawPath(p, LINE);

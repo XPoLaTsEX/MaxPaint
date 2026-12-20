@@ -57,5 +57,15 @@
     <string name="sticker_duck">Πάπια</string>
     <string name="sticker_fish">Ψάρι</string>
     <string name="sticker_bird">Πουλί</string>
+    <string name="sticker_mom">Μαμά</string>
+    <string name="sticker_dad">Μπαμπάς</string>
+    <string name="sticker_brother">Αδερφός</string>
+    <string name="sticker_sister">Αδερφή</string>
+    <string name="sticker_house">Σπίτι</string>
+    <string name="sticker_tree">Δέντρο</string>
+    <string name="sticker_mountains">Βουνά</string>
+    <string name="sticker_sun">Ήλιος</string>
+    <string name="sticker_cloud">Σύννεφο</string>
+    <string name="sticker_flower">Λουλούδι</string>
     <string name="mode_color">Ζωάκια για ζωγραφική</string>
 </resources>
