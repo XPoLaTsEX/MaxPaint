@@ -21,4 +21,22 @@
     <string name="shape_triangle">Τρίγωνο</string>
     <string name="shape_star">Αστέρι</string>
     <string name="undo">Αναίρεση</string>
+    <string name="parent_menu">Μενού γονέα</string>
+    <string name="close">Κλείσιμο</string>
+    <string name="backspace">Διαγραφή ψηφίου</string>
+    <string name="pin_forgot">Ξέχασα το PIN</string>
+    <string name="pin_enter">PIN γονέα</string>
+    <string name="pin_new">Διάλεξε νέο τετραψήφιο PIN</string>
+    <string name="pin_repeat">Ξανά το νέο PIN</string>
+    <string name="pin_answer">Απάντησε για να αλλάξεις το PIN</string>
+    <string name="pin_question">%1$d × %2$d = %3$s</string>
+    <string name="exit">Έξοδος</string>
+    <string name="mute">Ήχος ναι ή όχι</string>
+    <string name="auto_pin">Καρφίτσωμα εφαρμογής στην έναρξη</string>
+    <string name="change_pin">Αλλαγή PIN</string>
+    <string name="clear_all">Καθαρισμός ζωγραφιάς</string>
+    <string name="open_settings">Άνοιγμα ρυθμίσεων</string>
+    <string name="next">Συνέχεια</string>
+    <string name="setup_title">Ρύθμιση Max Paint</string>
+    <string name="setup_body">1. Ενεργοποίησε το καρφίτσωμα εφαρμογών: άνοιξε τις Ρυθμίσεις (γρανάζι παρακάτω), αναζήτησε \"καρφίτσωμα\" και ενεργοποίησέ το. Ενεργοποίησε επίσης το κλείδωμα οθόνης πριν από το ξεκαρφίτσωμα.\n\n2. Πάτα το τικ και διάλεξε τετραψήφιο PIN γονέα.\n\n3. Επίτρεψε το καρφίτσωμα όταν το ζητήσει το tablet.\n\nΜενού γονέα: κράτα πατημένο το αχνό λουκέτο στην πάνω γωνία του καμβά για 3 δευτερόλεπτα.</string>
 </resources>

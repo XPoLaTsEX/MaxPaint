@@ -18,6 +18,7 @@
 - Toolchain: Android cmdline SDK in ~/Android/Sdk + Gradle wrapper (Claude installs). Package com.polatse.maxpaint. minSdk 24, targetSdk 36.
 - Test device: Xiaomi tablet, latest HyperOS (needs USB debugging + Install via USB + USB debugging (Security settings)).
 - Kiosk: screen pinning only (no device owner). Auto-pin on launch, ON by default, toggle in parent menu. First-launch help points to enabling app pinning.
+- Kiosk (2026-12-20, tested on tablet): the system unpin gesture can't be blocked without device owner. It is guarded by "lock screen before unpinning", and auto-pin re-pins on resume after unlock. Device owner was rejected: it needs all 8 accounts removed from the family tablet.
 - Parent gate: 4-digit PIN on big 0-9 keypad. Backup: multiplication question (e.g. 7x8) on same keypad -> lets parent set new PIN.
 - Gate entry: faint lock icon top-right, hold 3s with progress ring. That zone never draws.
 - Parent menu (big icons): exit, mute, auto-pin toggle, change PIN, clear all, gallery delete/star. Clear all lives ONLY here.

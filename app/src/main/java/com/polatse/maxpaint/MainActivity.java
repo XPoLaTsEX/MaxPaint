@@ -2,41 +2,124 @@ package com.polatse.maxpaint;
 
 import android.app.Activity;
 import android.content.res.Configuration;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.window.OnBackInvokedDispatcher;
 
 public class MainActivity extends Activity {
     private LinearLayout root;
+    private FrameLayout canvasFrame;
     private ColorBar colorBar;
     private ToolBar toolBar;
     private DrawView drawView;
     private Sounds sounds;
+    private Prefs prefs;
+    private View overlay;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        prefs = new Prefs(this);
         drawView = new DrawView(this);
         sounds = new Sounds(this);
         drawView.setSounds(sounds);
         colorBar = new ColorBar(this, drawView::setColor);
         toolBar = new ToolBar(this, drawView::setTool, drawView::setShape, drawView::undo, () -> { });
         drawView.setColor(colorBar.firstColor());
+
+        canvasFrame = new FrameLayout(this);
+        canvasFrame.addView(drawView, new FrameLayout.LayoutParams(-1, -1));
+        int lock = (int) (LockCorner.SIZE_DP * getResources().getDisplayMetrics().density);
+        canvasFrame.addView(new LockCorner(this, this::openParentMenu),
+                new FrameLayout.LayoutParams(lock, lock, Gravity.TOP | Gravity.END));
+
         root = new LinearLayout(this);
         root.addView(colorBar);
-        root.addView(drawView);
+        root.addView(canvasFrame);
         root.addView(toolBar);
         applyOrientation(getResources().getConfiguration());
         setContentView(root);
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
+        }
+        if (!prefs.setupDone()) show(new SetupView(this, this::finishSetup));
     }
 
-    /** Clear all: only the parent menu (Phase 5) calls this. */
+    private void finishSetup() {
+        PinGate.change(this, () -> {
+            prefs.setSetupDone();
+            if (prefs.autoPin()) Kiosk.pin(this);
+        });
+    }
+
+    private void openParentMenu() {
+        PinGate.ask(this, () -> show(new ParentMenu(this, prefs, sounds)));
+    }
+
+    /** Full-screen parent screen on top of everything (one at a time). */
+    void show(View v) {
+        close();
+        overlay = v;
+        sounds.stop();
+        ((ViewGroup) findViewById(android.R.id.content)).addView(v,
+                new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    void close() {
+        if (overlay == null) return;
+        ((ViewGroup) findViewById(android.R.id.content)).removeView(overlay);
+        overlay = null;
+    }
+
+    /** Back never leaves the app; it only closes a parent screen. Setup cannot be skipped. */
+    private void back() {
+        if (overlay != null && !(overlay instanceof SetupView)) close();
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        back();
+    }
+
     void clearAll() {
-        PinGate.ask(this, drawView::clear);
+        drawView.clear();
     }
 
-    /** Mute toggle: only the parent menu (Phase 5) calls this. */
     void toggleMute() {
-        PinGate.ask(this, () -> sounds.setMuted(!sounds.isMuted()));
+        sounds.setMuted(!sounds.isMuted());
+    }
+
+    void setAutoPin(boolean on) {
+        prefs.setAutoPin(on);
+        if (on) Kiosk.pin(this);
+        else Kiosk.unpin(this);
+    }
+
+    void exit() {
+        close();
+        Kiosk.unpin(this);
+        finishAndRemoveTask();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Kiosk.immersive(this);
+        if (prefs.setupDone() && prefs.autoPin()) Kiosk.pin(this);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) Kiosk.immersive(this);
     }
 
     @Override
@@ -70,7 +153,7 @@ public class MainActivity extends Activity {
         toolBar.setLayoutParams(landscape
                 ? new LinearLayout.LayoutParams(bar, match)
                 : new LinearLayout.LayoutParams(match, bar));
-        drawView.setLayoutParams(landscape
+        canvasFrame.setLayoutParams(landscape
                 ? new LinearLayout.LayoutParams(0, match, 1)
                 : new LinearLayout.LayoutParams(match, 0, 1));
     }

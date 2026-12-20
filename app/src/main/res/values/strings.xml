@@ -21,4 +21,22 @@
     <string name="shape_triangle">Triangle</string>
     <string name="shape_star">Star</string>
     <string name="undo">Undo</string>
+    <string name="parent_menu">Parent menu</string>
+    <string name="close">Close</string>
+    <string name="backspace">Delete digit</string>
+    <string name="pin_forgot">Forgot PIN</string>
+    <string name="pin_enter">Parent PIN</string>
+    <string name="pin_new">Choose a new 4-digit PIN</string>
+    <string name="pin_repeat">Repeat the new PIN</string>
+    <string name="pin_answer">Answer to reset the PIN</string>
+    <string name="pin_question">%1$d × %2$d = %3$s</string>
+    <string name="exit">Exit</string>
+    <string name="mute">Sound on or off</string>
+    <string name="auto_pin">Pin the app on start</string>
+    <string name="change_pin">Change PIN</string>
+    <string name="clear_all">Clear the drawing</string>
+    <string name="open_settings">Open settings</string>
+    <string name="next">Continue</string>
+    <string name="setup_title">Set up Max Paint</string>
+    <string name="setup_body">1. Turn on app pinning: open Settings (gear below), search for \"pin\" and turn on Pin apps. Also turn on asking for the lock screen before unpinning.\n\n2. Tap the tick and choose a 4-digit parent PIN.\n\n3. Allow pinning when the tablet asks.\n\nParent menu: hold the faint lock in the top corner of the canvas for 3 seconds.</string>
 </resources>
