@@ -8,15 +8,20 @@ import android.graphics.Canvas;
  * filled area is re-blended. Small pockets of the old colour trapped inside the filled area
  * (gaps between spray dots) are filled too. Each anti-aliased edge pixel keeps its share of the line
  * colour and gets the fill colour instead of the old background, so no light specks stay.
+ * Near-black outline pixels (sticker and colouring-page lines) are a hard wall, so filling a
+ * dark-coloured part never spills into the outline and on into the next part.
  */
 public class Fill implements Action {
     private static final int TOLERANCE = 60;
     private static final int SEARCH = 2;
+    private static final int DARK = 50;
 
     private final int x;
     private final int y;
     private final int color;
     private final int maxPocket;
+    /** True when the tapped colour is not near-black: then outline pixels are a hard wall. */
+    private boolean walls;
 
     /** maxPocket: enclosed areas of the old colour up to this many pixels get filled too. */
     public Fill(int x, int y, int color, int maxPocket) {
@@ -39,6 +44,7 @@ public class Fill implements Action {
         bitmap.getPixels(px, 0, w, 0, 0, w, h);
         byte[] mark = new byte[w * h]; // 1 = filled, 2 = edge ring, 3 = checked, not a pocket
         int target = px[y * w + x];
+        walls = !dark(target);
         int minX = x, maxX = x, minY = y, maxY = y;
         int[] stack = new int[1024];
         int top = 0;
@@ -113,7 +119,7 @@ public class Fill implements Action {
         }
     }
 
-    private static int push(int[] px, byte[] mark, int[] stack, int top, int i, int target) {
+    private int push(int[] px, byte[] mark, int[] stack, int top, int i, int target) {
         if (mark[i] != 0 || !near(px[i], target)) return top;
         mark[i] = 3;
         stack[top] = i;
@@ -190,7 +196,14 @@ public class Fill implements Action {
         return Math.abs(ch(a, 16) - ch(b, 16)) + Math.abs(ch(a, 8) - ch(b, 8)) + Math.abs(ch(a, 0) - ch(b, 0));
     }
 
-    private static boolean near(int a, int b) {
+    /** Opaque and near-black: an outline pixel. */
+    private static boolean dark(int c) {
+        return (c >>> 24) >= 200 && ch(c, 16) <= DARK && ch(c, 8) <= DARK && ch(c, 0) <= DARK;
+    }
+
+    /** Within tolerance of the tapped colour, and not an outline pixel (unless filling black). */
+    private boolean near(int a, int b) {
+        if (walls && dark(a)) return false;
         return Math.abs(((a >> 16) & 0xFF) - ((b >> 16) & 0xFF)) <= TOLERANCE
                 && Math.abs(((a >> 8) & 0xFF) - ((b >> 8) & 0xFF)) <= TOLERANCE
                 && Math.abs((a & 0xFF) - (b & 0xFF)) <= TOLERANCE
