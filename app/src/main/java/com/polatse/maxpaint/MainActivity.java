@@ -10,11 +10,14 @@ public class MainActivity extends Activity {
     private ColorBar colorBar;
     private ToolBar toolBar;
     private DrawView drawView;
+    private Sounds sounds;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         drawView = new DrawView(this);
+        sounds = new Sounds(this);
+        drawView.setSounds(sounds);
         colorBar = new ColorBar(this, drawView::setColor);
         toolBar = new ToolBar(this, drawView::setTool, drawView::setShape, drawView::undo, () -> { });
         drawView.setColor(colorBar.firstColor());
@@ -29,6 +32,23 @@ public class MainActivity extends Activity {
     /** Clear all: only the parent menu (Phase 5) calls this. */
     void clearAll() {
         PinGate.ask(this, drawView::clear);
+    }
+
+    /** Mute toggle: only the parent menu (Phase 5) calls this. */
+    void toggleMute() {
+        PinGate.ask(this, () -> sounds.setMuted(!sounds.isMuted()));
+    }
+
+    @Override
+    protected void onPause() {
+        sounds.stop();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        sounds.release();
+        super.onDestroy();
     }
 
     @Override

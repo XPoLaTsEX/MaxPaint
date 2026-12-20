@@ -26,6 +26,7 @@ public class DrawView extends View {
     private Tool tool = Tool.BRUSH;
     private Shape shape = Shape.CIRCLE;
     private int color = Color.BLACK;
+    private Sounds sounds;
 
     public DrawView(Context context) {
         super(context);
@@ -38,6 +39,10 @@ public class DrawView extends View {
 
     public void setShape(Shape shape) {
         this.shape = shape;
+    }
+
+    public void setSounds(Sounds sounds) {
+        this.sounds = sounds;
     }
 
     public void setColor(int color) {
@@ -131,11 +136,13 @@ public class DrawView extends View {
             if (!f.changes(bitmap)) return;
             f.apply(bitmap, bitmapCanvas);
             group.add(f);
+            if (sounds != null) sounds.pop();
         } else if (tool == Tool.SHAPE) {
             Stamp st = new Stamp(shape.path(x, y, STAMP_RADIUS_DP * density),
                     tool.makePaint(color, density));
             st.apply(bitmap, bitmapCanvas);
             group.add(st);
+            if (sounds != null) sounds.pop();
         } else if (strokes.size() < MAX_FINGERS) {
             Stroke s = new Stroke(tool, tool.makePaint(color, density), x, y);
             strokes.put(id, s);
@@ -144,8 +151,13 @@ public class DrawView extends View {
     }
 
     private void moveTo(Stroke s, float x, float y) {
+        if (sounds != null) {
+            sounds.moved(s.tool, (float) Math.hypot(x - s.lastX, y - s.lastY) / density);
+        }
         if (s.tool == Tool.SPRAY) {
             spray(s, x, y);
+            s.lastX = x;
+            s.lastY = y;
         } else {
             s.lineTo(x, y);
         }
