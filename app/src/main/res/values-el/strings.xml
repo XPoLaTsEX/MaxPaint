@@ -39,4 +39,10 @@
     <string name="next">Συνέχεια</string>
     <string name="setup_title">Ρύθμιση Max Paint</string>
     <string name="setup_body">1. Ενεργοποίησε το καρφίτσωμα εφαρμογών: άνοιξε τις Ρυθμίσεις (γρανάζι παρακάτω), αναζήτησε \"καρφίτσωμα\" και ενεργοποίησέ το. Ενεργοποίησε επίσης το κλείδωμα οθόνης πριν από το ξεκαρφίτσωμα.\n\n2. Πάτα το τικ και διάλεξε τετραψήφιο PIN γονέα.\n\n3. Επίτρεψε το καρφίτσωμα όταν το ζητήσει το tablet.\n\nΜενού γονέα: κράτα πατημένο το αχνό λουκέτο στην πάνω γωνία του καμβά για 3 δευτερόλεπτα.</string>
+    <string name="gallery_edit">Αστέρι ή διαγραφή ζωγραφιών</string>
+    <string name="open_drawing">Άνοιγμα ζωγραφιάς</string>
+    <string name="star">Κράτα για πάντα</string>
+    <string name="delete_drawing">Διαγραφή ζωγραφιάς</string>
+    <string name="delete_confirm">Πάτα ξανά για διαγραφή</string>
+    <string name="new_drawing">Νέα ζωγραφιά</string>
 </resources>

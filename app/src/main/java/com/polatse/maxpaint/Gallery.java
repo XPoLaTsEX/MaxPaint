@@ -1,0 +1,179 @@
+package com.polatse.maxpaint;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Saved drawings in app-private storage. Per drawing: id.png (paint layer), id_t.png (thumbnail),
+ * id.txt (mode tag), id.star (present when starred). All file work runs on one background thread.
+ */
+public class Gallery {
+    public interface Result<T> {
+        void done(T value);
+    }
+
+    private static final int KEEP = 60;
+    private static final int THUMB = 360;
+    private static final String[] SUFFIXES = {".png", "_t.png", ".txt", ".star"};
+
+    private final File dir;
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+
+    public Gallery(Context context) {
+        dir = new File(context.getFilesDir(), "gallery");
+        if (!dir.isDirectory() && !dir.mkdirs()) Log.w("MaxPaint", "gallery dir not created");
+    }
+
+    /**
+     * Saves paint (and recycles it) in the background, skipping a blank canvas.
+     * id null starts a new drawing. Returns the id used.
+     */
+    public String save(String id, Bitmap paint, int viewW, int viewH, String mode) {
+        String use = id != null ? id : String.valueOf(System.currentTimeMillis());
+        worker.execute(() -> {
+            write(use, paint, viewW, viewH, mode);
+            paint.recycle();
+            prune();
+        });
+        return use;
+    }
+
+    /** Newest first, with thumbnails. */
+    public void list(Result<List<Drawing>> done) {
+        worker.execute(() -> {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inPreferredConfig = Bitmap.Config.RGB_565;
+            List<Drawing> out = new ArrayList<>();
+            for (File f : thumbs()) {
+                Bitmap b = BitmapFactory.decodeFile(f.getPath(), o);
+                String id = idOf(f);
+                if (b != null) out.add(new Drawing(id, file(id, ".star").exists(), b));
+            }
+            main.post(() -> done.done(out));
+        });
+    }
+
+    public void load(String id, Result<Bitmap> done) {
+        worker.execute(() -> {
+            Bitmap b = BitmapFactory.decodeFile(file(id, ".png").getPath());
+            main.post(() -> done.done(b));
+        });
+    }
+
+    public void delete(String id) {
+        worker.execute(() -> deleteNow(id));
+    }
+
+    public void setStar(String id, boolean on) {
+        worker.execute(() -> {
+            File f = file(id, ".star");
+            try {
+                if (on) f.createNewFile();
+                else f.delete();
+            } catch (IOException e) {
+                Log.w("MaxPaint", "star failed", e);
+            }
+        });
+    }
+
+    private void write(String id, Bitmap paint, int w, int h, String mode) {
+        Rect box = content(paint);
+        if (box == null) return;
+        box.union(0, 0, Math.min(w, paint.getWidth()), Math.min(h, paint.getHeight()));
+        float s = Math.min(1f, (float) THUMB / Math.max(box.width(), box.height()));
+        Bitmap thumb = Bitmap.createBitmap(Math.max(1, Math.round(box.width() * s)),
+                Math.max(1, Math.round(box.height() * s)), Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(thumb);
+        c.drawColor(Color.WHITE);
+        c.drawBitmap(paint, box, new Rect(0, 0, thumb.getWidth(), thumb.getHeight()),
+                new Paint(Paint.FILTER_BITMAP_FLAG));
+        try {
+            writeAtomic(file(id, ".png"), paint, null);
+            writeAtomic(file(id, ".txt"), null, mode.getBytes(StandardCharsets.UTF_8));
+            writeAtomic(file(id, "_t.png"), thumb, null);
+        } catch (IOException e) {
+            Log.w("MaxPaint", "save failed", e);
+        }
+        thumb.recycle();
+    }
+
+    private static void writeAtomic(File f, Bitmap png, byte[] bytes) throws IOException {
+        File tmp = new File(f.getPath() + ".tmp");
+        try (OutputStream out = new FileOutputStream(tmp)) {
+            if (png != null) png.compress(Bitmap.CompressFormat.PNG, 100, out);
+            else out.write(bytes);
+        }
+        if (!tmp.renameTo(f)) throw new IOException("rename " + f);
+    }
+
+    /** Bounding box of non-white pixels, or null when blank. */
+    private static Rect content(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        int[] row = new int[w];
+        int left = w, top = -1, right = -1, bottom = -1;
+        for (int y = 0; y < h; y++) {
+            b.getPixels(row, 0, w, 0, y, w, 1);
+            for (int x = 0; x < w; x++) {
+                if (row[x] == Color.WHITE) continue;
+                if (top < 0) top = y;
+                bottom = y;
+                left = Math.min(left, x);
+                right = Math.max(right, x);
+            }
+        }
+        return right < 0 ? null : new Rect(left, top, right + 1, bottom + 1);
+    }
+
+    /** Keeps the newest KEEP unstarred drawings; starred ones are never removed. */
+    private void prune() {
+        int kept = 0;
+        for (File f : thumbs()) {
+            String id = idOf(f);
+            if (file(id, ".star").exists()) continue;
+            if (++kept > KEEP) deleteNow(id);
+        }
+    }
+
+    private void deleteNow(String id) {
+        for (String s : SUFFIXES) file(id, s).delete();
+    }
+
+    private File[] thumbs() {
+        File[] fs = dir.listFiles((d, n) -> n.endsWith("_t.png"));
+        if (fs == null) return new File[0];
+        Arrays.sort(fs, (a, b) -> {
+            int c = Long.compare(b.lastModified(), a.lastModified());
+            return c != 0 ? c : b.getName().compareTo(a.getName());
+        });
+        return fs;
+    }
+
+    private static String idOf(File thumb) {
+        String n = thumb.getName();
+        return n.substring(0, n.length() - "_t.png".length());
+    }
+
+    private File file(String id, String suffix) {
+        return new File(dir, id + suffix);
+    }
+}

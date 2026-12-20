@@ -33,6 +33,7 @@
 - Saved drawing = paint-layer PNG + mode tag + composite thumbnail. Reopening restores its mode + background.
 - Launch: home screen (Free, Sticker, Family + big gallery button). Each mode reopens its own last drawing.
 - Gallery: child can browse and reopen; delete/star behind PIN.
+- Gallery (2026-12-20, Phase 6): home button opens the gallery until Phase 7. Child has a "new drawing" toolbar button: saves to gallery, then blank page. Reopened drawings save as a new entry on change. Parent star/delete via parent menu gallery button.
 - Layers (Sticker/Family): background layer separate; paint+stickers share one layer. Eraser reveals background (can erase stickers). Fill reads composite, writes paint layer.
 - Stickers: picking one stays active; each tap places a copy until a tool is chosen. Fixed after placement. Proportional sizes (mountains big, adults taller than kids).
 - Animal stickers: horse, dog, cat, cow, pig, duck, fish, bird.

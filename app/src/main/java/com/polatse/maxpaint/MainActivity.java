@@ -2,6 +2,7 @@ package com.polatse.maxpaint;
 
 import android.app.Activity;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -20,16 +21,21 @@ public class MainActivity extends Activity {
     private Sounds sounds;
     private Prefs prefs;
     private View overlay;
+    private Gallery gallery;
+    /** Gallery id of the drawing on the canvas; null until first saved (or after open/clear). */
+    private String drawingId;
+    private static final String MODE_FREE = "free";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = new Prefs(this);
+        gallery = new Gallery(this);
         drawView = new DrawView(this);
         sounds = new Sounds(this);
         drawView.setSounds(sounds);
         colorBar = new ColorBar(this, drawView::setColor);
-        toolBar = new ToolBar(this, drawView::setTool, drawView::setShape, drawView::undo, () -> { });
+        toolBar = new ToolBar(this, drawView::setTool, drawView::setShape, drawView::undo, this::clearAll, this::openGallery);
         drawView.setColor(colorBar.firstColor());
 
         canvasFrame = new FrameLayout(this);
@@ -89,8 +95,44 @@ public class MainActivity extends Activity {
         back();
     }
 
+    /** Saves the drawing to the gallery, then starts a blank page (child button and parent menu). */
     void clearAll() {
+        save();
         drawView.clear();
+        drawingId = null;
+    }
+
+    /** Auto-save: only when changed; blank canvases are skipped by Gallery. */
+    private void save() {
+        if (!drawView.isDirty()) return;
+        Bitmap b = drawView.snapshot();
+        if (b == null) return;
+        drawView.markSaved();
+        drawingId = gallery.save(drawingId, b, drawView.getWidth(), drawView.getHeight(), MODE_FREE);
+    }
+
+    /** Child gallery (home button for now). */
+    void openGallery() {
+        save();
+        show(new GalleryView(this, gallery, false));
+    }
+
+    /** Gallery with star and delete; reached from the parent menu. */
+    void openGalleryEdit() {
+        save();
+        show(new GalleryView(this, gallery, true));
+    }
+
+    /** Reopens a saved drawing. Changes to it are saved as a new drawing. */
+    void openDrawing(String id) {
+        save();
+        close();
+        gallery.load(id, b -> {
+            if (b == null) return;
+            drawView.load(b);
+            b.recycle();
+            drawingId = null;
+        });
     }
 
     void toggleMute() {
@@ -124,6 +166,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        save();
         sounds.stop();
         super.onPause();
     }

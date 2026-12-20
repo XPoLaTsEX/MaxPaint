@@ -5,7 +5,7 @@ import android.view.Gravity;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
-/** Parent menu behind the PIN: exit, mute, auto-pin, change PIN, clear all, close. Icons only. */
+/** Parent menu behind the PIN: exit, mute, auto-pin, change PIN, clear all, gallery, close. Icons only. */
 public class ParentMenu extends LinearLayout {
     private static final int BUTTON_DP = 140;
 
@@ -36,7 +36,8 @@ public class ParentMenu extends LinearLayout {
                     a.clearAll();
                     a.close();
                 }),
-                new IconButton(a, R.drawable.ic_close, R.string.close, a::close));
+                new IconButton(a, R.drawable.ic_gallery, R.string.gallery_edit, a::openGalleryEdit));
+        addRow(new IconButton(a, R.drawable.ic_close, R.string.close, a::close));
     }
 
     private static int muteIcon(Sounds sounds) {

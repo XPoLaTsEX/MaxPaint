@@ -9,7 +9,7 @@ public class ToolBar extends ButtonBar {
     private Shape shape = Shape.CIRCLE;
 
     public ToolBar(Context context, Consumer<Tool> onTool, Consumer<Shape> onShape,
-                   Runnable onUndo, Runnable onHome) {
+                   Runnable onUndo, Runnable onNew, Runnable onHome) {
         super(context);
         for (Tool tool : Tool.values()) {
             boolean isShape = tool == Tool.SHAPE;
@@ -31,6 +31,9 @@ public class ToolBar extends ButtonBar {
         ImageView undo = icon(context, R.drawable.ic_undo, R.string.undo);
         undo.setOnClickListener(v -> onUndo.run());
         addView(undo);
+        ImageView fresh = icon(context, R.drawable.ic_new_page, R.string.new_drawing);
+        fresh.setOnClickListener(v -> onNew.run());
+        addView(fresh);
         ImageView home = icon(context, R.drawable.ic_home, R.string.home);
         home.setOnClickListener(v -> onHome.run());
         addView(home);

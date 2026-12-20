@@ -27,6 +27,7 @@ public class DrawView extends View {
     private Shape shape = Shape.CIRCLE;
     private int color = Color.BLACK;
     private Sounds sounds;
+    private boolean dirty;
 
     public DrawView(Context context) {
         super(context);
@@ -51,7 +52,36 @@ public class DrawView extends View {
 
     public void undo() {
         if (history == null || group != null) return;
-        if (history.undo(bitmap, bitmapCanvas)) invalidate();
+        if (history.undo(bitmap, bitmapCanvas)) {
+            dirty = true;
+            invalidate();
+        }
+    }
+
+    /** True if changed since the last clear, load or save. */
+    public boolean isDirty() {
+        return dirty;
+    }
+
+    public void markSaved() {
+        dirty = false;
+    }
+
+    /** Copy of the paint layer, or null before layout. */
+    public Bitmap snapshot() {
+        return bitmap == null ? null : bitmap.copy(Bitmap.Config.ARGB_8888, false);
+    }
+
+    /** Replaces the drawing with a saved paint layer; undo starts from it. */
+    public void load(Bitmap saved) {
+        if (bitmap == null) return;
+        strokes.clear();
+        group = null;
+        bitmap.eraseColor(Color.WHITE);
+        bitmapCanvas.drawBitmap(saved, 0, 0, null);
+        history.reset(bitmap);
+        dirty = false;
+        invalidate();
     }
 
     public void clear() {
@@ -60,6 +90,7 @@ public class DrawView extends View {
         group = null;
         bitmap.eraseColor(Color.WHITE);
         history.reset(bitmap);
+        dirty = false;
         invalidate();
     }
 
@@ -122,7 +153,10 @@ public class DrawView extends View {
             case MotionEvent.ACTION_CANCEL:
                 for (int i = 0; i < strokes.size(); i++) finish(strokes.valueAt(i));
                 strokes.clear();
-                if (group != null && !group.isEmpty()) history.add(group, bitmap);
+                if (group != null && !group.isEmpty()) {
+                    history.add(group, bitmap);
+                    dirty = true;
+                }
                 group = null;
                 break;
         }

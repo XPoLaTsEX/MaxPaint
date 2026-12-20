@@ -39,4 +39,10 @@
     <string name="next">Continue</string>
     <string name="setup_title">Set up Max Paint</string>
     <string name="setup_body">1. Turn on app pinning: open Settings (gear below), search for \"pin\" and turn on Pin apps. Also turn on asking for the lock screen before unpinning.\n\n2. Tap the tick and choose a 4-digit parent PIN.\n\n3. Allow pinning when the tablet asks.\n\nParent menu: hold the faint lock in the top corner of the canvas for 3 seconds.</string>
+    <string name="gallery_edit">Star or delete drawings</string>
+    <string name="open_drawing">Open drawing</string>
+    <string name="star">Keep forever</string>
+    <string name="delete_drawing">Delete drawing</string>
+    <string name="delete_confirm">Tap again to delete</string>
+    <string name="new_drawing">New drawing</string>
 </resources>
