@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Max Paint</string>
+    <string name="tool_pencil">Μολύβι</string>
+    <string name="tool_brush">Πινέλο</string>
+    <string name="tool_marker">Μαρκαδόρος</string>
+    <string name="tool_spray">Σπρέι</string>
+    <string name="tool_eraser">Γόμα</string>
+    <string name="home">Αρχική</string>
+    <string name="color_black">Μαύρο</string>
+    <string name="color_red">Κόκκινο</string>
+    <string name="color_orange">Πορτοκαλί</string>
+    <string name="color_yellow">Κίτρινο</string>
+    <string name="color_green">Πράσινο</string>
+    <string name="color_blue">Μπλε</string>
+    <string name="color_purple">Μωβ</string>
+    <string name="color_brown">Καφέ</string>
 </resources>

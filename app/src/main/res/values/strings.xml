@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Max Paint</string>
+    <string name="tool_pencil">Pencil</string>
+    <string name="tool_brush">Brush</string>
+    <string name="tool_marker">Marker</string>
+    <string name="tool_spray">Spray</string>
+    <string name="tool_eraser">Eraser</string>
+    <string name="home">Home</string>
+    <string name="color_black">Black</string>
+    <string name="color_red">Red</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_brown">Brown</string>
 </resources>
