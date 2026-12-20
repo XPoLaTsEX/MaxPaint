@@ -16,7 +16,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         drawView = new DrawView(this);
         colorBar = new ColorBar(this, drawView::setColor);
-        toolBar = new ToolBar(this, drawView::setTool, () -> { });
+        toolBar = new ToolBar(this, drawView::setTool, drawView::setShape, drawView::undo, () -> { });
         drawView.setColor(colorBar.firstColor());
         root = new LinearLayout(this);
         root.addView(colorBar);
@@ -24,6 +24,11 @@ public class MainActivity extends Activity {
         root.addView(toolBar);
         applyOrientation(getResources().getConfiguration());
         setContentView(root);
+    }
+
+    /** Clear all: only the parent menu (Phase 5) calls this. */
+    void clearAll() {
+        PinGate.ask(this, drawView::clear);
     }
 
     @Override

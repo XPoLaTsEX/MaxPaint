@@ -8,7 +8,9 @@ public enum Tool {
     BRUSH(R.drawable.ic_brush, R.string.tool_brush, 22, 255),
     MARKER(R.drawable.ic_marker, R.string.tool_marker, 40, 130),
     SPRAY(R.drawable.ic_spray, R.string.tool_spray, 34, 255),
-    ERASER(R.drawable.ic_eraser, R.string.tool_eraser, 56, 255);
+    ERASER(R.drawable.ic_eraser, R.string.tool_eraser, 56, 255),
+    FILL(R.drawable.ic_fill, R.string.tool_fill, 0, 255),
+    SHAPE(R.drawable.ic_circle, R.string.shape_circle, 10, 255);
 
     public final int icon;
     public final int label;

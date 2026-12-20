@@ -15,4 +15,10 @@
     <string name="color_blue">Μπλε</string>
     <string name="color_purple">Μωβ</string>
     <string name="color_brown">Καφέ</string>
+    <string name="tool_fill">Κουβάς</string>
+    <string name="shape_circle">Κύκλος</string>
+    <string name="shape_square">Τετράγωνο</string>
+    <string name="shape_triangle">Τρίγωνο</string>
+    <string name="shape_star">Αστέρι</string>
+    <string name="undo">Αναίρεση</string>
 </resources>

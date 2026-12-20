@@ -13,13 +13,17 @@ import java.util.Random;
 public class DrawView extends View {
     private static final int MAX_FINGERS = 5;
     private static final int SPRAY_DOTS = 12;
+    private static final int STAMP_RADIUS_DP = 70;
 
     private final SparseArray<Stroke> strokes = new SparseArray<>();
     private final Random random = new Random();
     private final float density;
     private Bitmap bitmap;
     private Canvas bitmapCanvas;
+    private History history;
+    private ActionGroup group;
     private Tool tool = Tool.BRUSH;
+    private Shape shape = Shape.CIRCLE;
     private int color = Color.BLACK;
 
     public DrawView(Context context) {
@@ -31,8 +35,26 @@ public class DrawView extends View {
         this.tool = tool;
     }
 
+    public void setShape(Shape shape) {
+        this.shape = shape;
+    }
+
     public void setColor(int color) {
         this.color = color;
+    }
+
+    public void undo() {
+        if (history == null || group != null) return;
+        if (history.undo(bitmap, bitmapCanvas)) invalidate();
+    }
+
+    public void clear() {
+        if (bitmap == null) return;
+        strokes.clear();
+        group = null;
+        bitmap.eraseColor(Color.WHITE);
+        history.reset(bitmap);
+        invalidate();
     }
 
     @Override
@@ -50,6 +72,9 @@ public class DrawView extends View {
         }
         bitmap = fresh;
         bitmapCanvas = c;
+        strokes.clear();
+        group = null;
+        if (history == null) history = new History(bitmap); else history.reset(bitmap);
     }
 
     @Override
@@ -70,12 +95,8 @@ public class DrawView extends View {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_POINTER_DOWN:
-                if (strokes.size() < MAX_FINGERS) {
-                    float x = e.getX(index), y = e.getY(index);
-                    Stroke s = new Stroke(tool, tool.makePaint(color, density), x, y);
-                    strokes.put(id, s);
-                    if (tool == Tool.SPRAY) spray(s, x, y);
-                }
+                if (group == null) group = new ActionGroup();
+                down(id, e.getX(index), e.getY(index));
                 break;
             case MotionEvent.ACTION_MOVE:
                 for (int p = 0; p < e.getPointerCount(); p++) {
@@ -87,18 +108,38 @@ public class DrawView extends View {
                     moveTo(s, e.getX(p), e.getY(p));
                 }
                 break;
-            case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_POINTER_UP:
                 finish(strokes.get(id));
                 strokes.remove(id);
                 break;
+            case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 for (int i = 0; i < strokes.size(); i++) finish(strokes.valueAt(i));
                 strokes.clear();
+                if (group != null && !group.isEmpty()) history.add(group, bitmap);
+                group = null;
                 break;
         }
         invalidate();
         return true;
+    }
+
+    private void down(int id, float x, float y) {
+        if (tool == Tool.FILL) {
+            Fill f = new Fill((int) x, (int) y, color);
+            if (!f.changes(bitmap)) return;
+            f.apply(bitmap, bitmapCanvas);
+            group.add(f);
+        } else if (tool == Tool.SHAPE) {
+            Stamp st = new Stamp(shape.path(x, y, STAMP_RADIUS_DP * density),
+                    tool.makePaint(color, density));
+            st.apply(bitmap, bitmapCanvas);
+            group.add(st);
+        } else if (strokes.size() < MAX_FINGERS) {
+            Stroke s = new Stroke(tool, tool.makePaint(color, density), x, y);
+            strokes.put(id, s);
+            if (tool == Tool.SPRAY) spray(s, x, y);
+        }
     }
 
     private void moveTo(Stroke s, float x, float y) {
@@ -115,14 +156,18 @@ public class DrawView extends View {
         for (int i = 0; i < SPRAY_DOTS; i++) {
             double angle = random.nextDouble() * Math.PI * 2;
             double dist = Math.sqrt(random.nextDouble()) * radius;
-            bitmapCanvas.drawCircle(x + (float) (Math.cos(angle) * dist),
-                    y + (float) (Math.sin(angle) * dist), dot, s.paint);
+            float dx = x + (float) (Math.cos(angle) * dist), dy = y + (float) (Math.sin(angle) * dist);
+            bitmapCanvas.drawCircle(dx, dy, dot, s.paint);
+            s.path.addCircle(dx, dy, dot, android.graphics.Path.Direction.CW);
         }
     }
 
     private void finish(Stroke s) {
-        if (s == null || s.tool == Tool.SPRAY) return;
-        s.path.lineTo(s.lastX, s.lastY);
-        bitmapCanvas.drawPath(s.path, s.paint);
+        if (s == null) return;
+        if (s.tool != Tool.SPRAY) {
+            s.path.lineTo(s.lastX, s.lastY);
+            s.apply(bitmap, bitmapCanvas);
+        }
+        group.add(s);
     }
 }
