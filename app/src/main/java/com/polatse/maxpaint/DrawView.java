@@ -14,6 +14,7 @@ public class DrawView extends View {
     private static final int MAX_FINGERS = 5;
     private static final int SPRAY_DOTS = 12;
     private static final int STAMP_RADIUS_DP = 70;
+    private static final int POCKET_DP = 8;
 
     private final SparseArray<Stroke> strokes = new SparseArray<>();
     private final Random random = new Random();
@@ -126,7 +127,7 @@ public class DrawView extends View {
 
     private void down(int id, float x, float y) {
         if (tool == Tool.FILL) {
-            Fill f = new Fill((int) x, (int) y, color);
+            Fill f = new Fill((int) x, (int) y, color, Math.round(POCKET_DP * POCKET_DP * density * density));
             if (!f.changes(bitmap)) return;
             f.apply(bitmap, bitmapCanvas);
             group.add(f);
