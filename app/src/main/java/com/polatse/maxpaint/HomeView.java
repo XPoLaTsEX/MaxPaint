@@ -5,7 +5,7 @@ import android.view.Gravity;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
-/** Home screen: Free, Sticker, Family modes and the gallery. Four big icons, no text. */
+/** Home screen: Free, Sticker, Colouring, Family modes and the gallery. Big icons, no text. */
 public class HomeView extends LinearLayout {
     private static final int MAX_DP = 300;
     private final ImageView[] buttons;
@@ -19,12 +19,13 @@ public class HomeView extends LinearLayout {
         buttons = new ImageView[]{
                 new IconButton(a, R.drawable.ic_mode_free, R.string.mode_free, () -> a.openMode(MainActivity.MODE_FREE)),
                 new IconButton(a, R.drawable.ic_mode_sticker, R.string.mode_sticker, () -> a.openMode(MainActivity.MODE_STICKER)),
+                new IconButton(a, R.drawable.ic_mode_color, R.string.mode_color, () -> a.openMode(MainActivity.MODE_COLOR)),
                 new IconButton(a, R.drawable.ic_mode_family, R.string.mode_family, () -> a.openMode(MainActivity.MODE_FAMILY)),
                 new IconButton(a, R.drawable.ic_gallery, R.string.gallery, a::openGallery),
         };
     }
 
-    /** One row of four in landscape, two rows of two in portrait; buttons as big as fit. */
+    /** One row in landscape, rows of three in portrait; buttons as big as fit. */
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
@@ -34,8 +35,8 @@ public class HomeView extends LinearLayout {
     private void arrange(int w, int h) {
         float d = getResources().getDisplayMetrics().density;
         boolean wide = w > h;
-        int cols = wide ? 4 : 2;
-        int rows = wide ? 1 : 2;
+        int cols = wide ? buttons.length : 3;
+        int rows = (buttons.length + cols - 1) / cols;
         int size = (int) Math.min(MAX_DP * d, Math.min(w / (cols + 0.6f), h / (rows + 0.6f)));
         int m = size / 12;
         removeAllViews();

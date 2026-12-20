@@ -49,4 +49,13 @@
     <string name="mode_sticker">Αυτοκόλλητα ζώα</string>
     <string name="mode_family">Οικογενειακή ζωγραφιά</string>
     <string name="gallery">Πινακοθήκη</string>
+    <string name="sticker_horse">Άλογο</string>
+    <string name="sticker_dog">Σκύλος</string>
+    <string name="sticker_cat">Γάτα</string>
+    <string name="sticker_cow">Αγελάδα</string>
+    <string name="sticker_pig">Γουρούνι</string>
+    <string name="sticker_duck">Πάπια</string>
+    <string name="sticker_fish">Ψάρι</string>
+    <string name="sticker_bird">Πουλί</string>
+    <string name="mode_color">Ζωάκια για ζωγραφική</string>
 </resources>

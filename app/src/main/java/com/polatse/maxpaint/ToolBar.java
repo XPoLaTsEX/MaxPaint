@@ -7,6 +7,8 @@ import java.util.function.Consumer;
 
 public class ToolBar extends ButtonBar {
     private Shape shape = Shape.CIRCLE;
+    /** Selected tool button, kept while a sticker is picked. */
+    private android.view.View current;
 
     public ToolBar(Context context, Consumer<Tool> onTool, Consumer<Shape> onShape,
                    Runnable onUndo, Runnable onNew, Runnable onHome) {
@@ -23,10 +25,14 @@ public class ToolBar extends ButtonBar {
                     onShape.accept(shape);
                 }
                 select(v);
+                current = v;
                 onTool.accept(tool);
             });
             addView(b);
-            if (tool == Tool.BRUSH) b.setSelected(true);
+            if (tool == Tool.BRUSH) {
+                b.setSelected(true);
+                current = b;
+            }
         }
         ImageView undo = icon(context, R.drawable.ic_undo, R.string.undo);
         undo.setOnClickListener(v -> onUndo.run());
@@ -37,6 +43,22 @@ public class ToolBar extends ButtonBar {
         ImageView home = icon(context, R.drawable.ic_home, R.string.home);
         home.setOnClickListener(v -> onHome.run());
         addView(home);
+    }
+
+    /** Highlight the brush (after a sticker was placed). */
+    public void selectBrush() {
+        current = getChildAt(Tool.BRUSH.ordinal());
+        select(current);
+    }
+
+    /** No tool highlighted (a sticker is picked). */
+    public void pause() {
+        select(null);
+    }
+
+    /** Highlight the tool again after the sticker is dropped. */
+    public void resume() {
+        select(current);
     }
 
     private ImageView icon(Context context, int drawable, int label) {

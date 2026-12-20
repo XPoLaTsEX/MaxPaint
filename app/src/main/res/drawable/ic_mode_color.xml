@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Colouring page: a fish outline, half coloured, and a crayon -->
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF333333" android:strokeWidth="0.8"
+        android:pathData="M3,2h14v20H3z" />
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF222222" android:strokeWidth="0.9"
+        android:strokeLineJoin="round"
+        android:pathData="M4.5,8v6l2.5,-3zM7,11c0,-2.5 2.5,-4 5,-4s3.5,2 3.5,4 -1,4 -3.5,4 -5,-1.5 -5,-4z" />
+    <path android:fillColor="#FF29B6F6"
+        android:pathData="M8,11c0,-2 2,-3.2 3.5,-3.4v6.8C10,14.2 8,13 8,11z" />
+    <path android:fillColor="#FF222222" android:pathData="M13.5,10.3m-0.7,0a0.7,0.7 0,1 1,1.4 0a0.7,0.7 0,1 1,-1.4 0" />
+    <path android:fillColor="#FFE53935" android:strokeColor="#FF333333" android:strokeWidth="0.6"
+        android:pathData="M15,20l5.5,-9 2,1.2 -5.5,9 -2.3,0.6z" />
+</vector>

@@ -15,6 +15,7 @@ public class DrawView extends View {
     private static final int SPRAY_DOTS = 12;
     private static final int STAMP_RADIUS_DP = 70;
     private static final int POCKET_DP = 8;
+    private static final int STICKER_DP = 240;
 
     private final SparseArray<Stroke> strokes = new SparseArray<>();
     private final Random random = new Random();
@@ -25,6 +26,9 @@ public class DrawView extends View {
     private ActionGroup group;
     private Tool tool = Tool.BRUSH;
     private Shape shape = Shape.CIRCLE;
+    /** Picked sticker: the next tap places one copy, then the brush is back. */
+    private Sticker sticker;
+    private Runnable onStickerPlaced;
     private int color = Color.BLACK;
     private Sounds sounds;
     private boolean dirty;
@@ -36,6 +40,19 @@ public class DrawView extends View {
 
     public void setTool(Tool tool) {
         this.tool = tool;
+        sticker = null;
+    }
+
+    public void setSticker(Sticker sticker) {
+        this.sticker = sticker;
+    }
+
+    public void setOnStickerPlaced(Runnable r) {
+        onStickerPlaced = r;
+    }
+
+    public boolean hasSticker() {
+        return sticker != null;
     }
 
     public void setShape(Shape shape) {
@@ -81,6 +98,16 @@ public class DrawView extends View {
         bitmapCanvas.drawBitmap(saved, 0, 0, null);
         history.reset(bitmap);
         dirty = false;
+        invalidate();
+    }
+
+    /** Colouring page: the animal outline fills the visible canvas; undo stops at it. */
+    public void page(Sticker s) {
+        clear();
+        if (bitmap == null) return;
+        float side = Math.min(getWidth(), getHeight()) * 0.9f;
+        StickerPlace.draw(bitmapCanvas, s, (getWidth() - side) / 2, (getHeight() - side) / 2, side);
+        history.reset(bitmap);
         invalidate();
     }
 
@@ -165,7 +192,15 @@ public class DrawView extends View {
     }
 
     private void down(int id, float x, float y) {
-        if (tool == Tool.FILL) {
+        if (sticker != null) {
+            StickerPlace sp = new StickerPlace(sticker, x, y, STICKER_DP * sticker.scale() * density);
+            sp.apply(bitmap, bitmapCanvas);
+            group.add(sp);
+            if (sounds != null) sounds.pop();
+            sticker = null;
+            tool = Tool.BRUSH;
+            if (onStickerPlaced != null) onStickerPlaced.run();
+        } else if (tool == Tool.FILL) {
             Fill f = new Fill((int) x, (int) y, color, Math.round(POCKET_DP * POCKET_DP * density * density));
             if (!f.changes(bitmap)) return;
             f.apply(bitmap, bitmapCanvas);

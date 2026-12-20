@@ -33,8 +33,8 @@ public class ParentMenu extends LinearLayout {
                 pin[0]);
         addRow(new IconButton(a, R.drawable.ic_key, R.string.change_pin, () -> PinGate.change(a, () -> { })),
                 new IconButton(a, R.drawable.ic_delete, R.string.clear_all, () -> {
-                    a.clearAll();
                     a.close();
+                    a.clearAll();
                 }),
                 new IconButton(a, R.drawable.ic_gallery, R.string.gallery_edit, a::openGalleryEdit));
         addRow(new IconButton(a, R.drawable.ic_close, R.string.close, a::close));

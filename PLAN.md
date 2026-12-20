@@ -35,8 +35,9 @@
 - Gallery: child can browse and reopen; delete/star behind PIN.
 - Gallery (2026-12-20, Phase 6): home button opens the gallery until Phase 7. Child has a "new drawing" toolbar button: saves to gallery, then blank page. Reopened drawings save as a new entry on change. Parent star/delete via parent menu gallery button.
 - Layers (Sticker/Family): background layer separate; paint+stickers share one layer. Eraser reveals background (can erase stickers). Fill reads composite, writes paint layer.
-- Stickers: picking one stays active; each tap places a copy until a tool is chosen. Fixed after placement. Proportional sizes (mountains big, adults taller than kids).
+- Stickers (changed 2026-12-20 after tablet test): one tap places one copy, then the tool goes back to brush. Stickers are uncoloured (white inside, black outline) for the child to colour. Fixed after placement. Proportional sizes (mountains big, adults taller than kids). User will send their own sketches to replace the Java drawings.
 - Animal stickers: horse, dog, cat, cow, pig, duck, fish, bird.
+- Colouring mode (2026-12-20): 5th home button. Child picks an animal from a big grid; it fills the page as an outline (same Java drawings as the stickers). Undo stops at the outline. New-drawing button shows the picker again. Eraser can erase the outline (paint layer only).
 - Family stickers: mom, dad, brother, sister, house, tree, mountains, sun, cloud, flower.
 - Release: privacy policy ("no data collected") on GitHub Pages. App icon: user-provided artwork (foreground 432x432 PNG, safe zone central 264x264, or SVG; background color/PNG; 512x512 Play PNG). Placeholder icon until Phase 11.
 

@@ -15,6 +15,8 @@ import android.window.OnBackInvokedDispatcher;
 public class MainActivity extends Activity {
     private LinearLayout root;
     private FrameLayout canvasFrame;
+    private LinearLayout center;
+    private StickerBar stickerBar;
     private ColorBar colorBar;
     private ToolBar toolBar;
     private DrawView drawView;
@@ -27,6 +29,7 @@ public class MainActivity extends Activity {
     static final String MODE_FREE = "free";
     static final String MODE_STICKER = "sticker";
     static final String MODE_FAMILY = "family";
+    static final String MODE_COLOR = "coloring";
     /** Mode of the canvas; loaded is false until a mode was opened from home this run. */
     private String mode = MODE_FREE;
     private boolean modeLoaded;
@@ -40,8 +43,19 @@ public class MainActivity extends Activity {
         sounds = new Sounds(this);
         drawView.setSounds(sounds);
         colorBar = new ColorBar(this, drawView::setColor);
-        toolBar = new ToolBar(this, drawView::setTool, drawView::setShape, drawView::undo, this::clearAll, this::showHome);
+        stickerBar = new StickerBar(this, Animals.ALL, s -> {
+            drawView.setSticker(s);
+            toolBar.pause();
+        });
+        toolBar = new ToolBar(this, t -> {
+            drawView.setTool(t);
+            stickerBar.clear();
+        }, drawView::setShape, drawView::undo, this::clearAll, this::showHome);
         drawView.setColor(colorBar.firstColor());
+        drawView.setOnStickerPlaced(() -> {
+            stickerBar.clear();
+            toolBar.selectBrush();
+        });
 
         canvasFrame = new FrameLayout(this);
         canvasFrame.addView(drawView, new FrameLayout.LayoutParams(-1, -1));
@@ -49,9 +63,16 @@ public class MainActivity extends Activity {
         canvasFrame.addView(new LockCorner(this, this::openParentMenu),
                 new FrameLayout.LayoutParams(lock, lock, Gravity.TOP | Gravity.END));
 
+        center = new LinearLayout(this);
+        center.setOrientation(LinearLayout.VERTICAL);
+        center.addView(canvasFrame, new LinearLayout.LayoutParams(-1, 0, 1));
+        int bar = (int) (ButtonBar.THICKNESS_DP * getResources().getDisplayMetrics().density);
+        center.addView(stickerBar, new LinearLayout.LayoutParams(-1, bar));
+        applyMode();
+
         root = new LinearLayout(this);
         root.addView(colorBar);
-        root.addView(canvasFrame);
+        root.addView(center);
         root.addView(toolBar);
         applyOrientation(getResources().getConfiguration());
         setContentView(root);
@@ -94,7 +115,8 @@ public class MainActivity extends Activity {
     /** Back never leaves the app. Setup and home stay; the child gallery goes back home. */
     private void back() {
         if (overlay == null || overlay instanceof SetupView || overlay instanceof HomeView) return;
-        if (overlay instanceof GalleryView && !((GalleryView) overlay).isParent()) showHome();
+        if (overlay instanceof AnimalPicker) showHome();
+        else if (overlay instanceof GalleryView && !((GalleryView) overlay).isParent()) showHome();
         else close();
     }
 
@@ -111,11 +133,16 @@ public class MainActivity extends Activity {
         if (modeLoaded && m.equals(mode)) return;
         mode = m;
         modeLoaded = true;
+        applyMode();
         drawView.clear();
         drawingId = null;
         String id = prefs.last(m);
-        if (id == null) return;
+        if (id == null) {
+            if (MODE_COLOR.equals(m)) pickAnimal();
+            return;
+        }
         gallery.load(id, b -> {
+            if (b == null && MODE_COLOR.equals(mode)) pickAnimal();
             if (b == null || !m.equals(mode)) return;
             drawView.load(b);
             b.recycle();
@@ -135,6 +162,16 @@ public class MainActivity extends Activity {
         drawView.clear();
         drawingId = null;
         prefs.setLast(mode, null);
+        if (MODE_COLOR.equals(mode)) pickAnimal();
+    }
+
+    /** Colouring mode: choose the animal for a new page. */
+    private void pickAnimal() {
+        show(new AnimalPicker(this, Animals.ALL, s -> {
+            close();
+            drawView.page(s);
+            drawingId = null;
+        }));
     }
 
     /** Auto-save: only when changed; blank canvases are skipped by Gallery. */
@@ -167,10 +204,22 @@ public class MainActivity extends Activity {
             if (b == null) return;
             mode = gallery.mode(id);
             modeLoaded = true;
+            applyMode();
             drawView.load(b);
             b.recycle();
             drawingId = null;
         });
+    }
+
+    /** Sticker strip only in Sticker mode; leaving it drops the picked sticker. */
+    private void applyMode() {
+        boolean stickers = MODE_STICKER.equals(mode);
+        stickerBar.setVisibility(stickers ? View.VISIBLE : View.GONE);
+        if (!stickers && drawView.hasSticker()) {
+            drawView.setSticker(null);
+            stickerBar.clear();
+            toolBar.resume();
+        }
     }
 
     void toggleMute() {
@@ -234,7 +283,7 @@ public class MainActivity extends Activity {
         toolBar.setLayoutParams(landscape
                 ? new LinearLayout.LayoutParams(bar, match)
                 : new LinearLayout.LayoutParams(match, bar));
-        canvasFrame.setLayoutParams(landscape
+        center.setLayoutParams(landscape
                 ? new LinearLayout.LayoutParams(0, match, 1)
                 : new LinearLayout.LayoutParams(match, 0, 1));
     }

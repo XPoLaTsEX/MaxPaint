@@ -49,4 +49,13 @@
     <string name="mode_sticker">Animal stickers</string>
     <string name="mode_family">Family picture</string>
     <string name="gallery">Gallery</string>
+    <string name="sticker_horse">Horse</string>
+    <string name="sticker_dog">Dog</string>
+    <string name="sticker_cat">Cat</string>
+    <string name="sticker_cow">Cow</string>
+    <string name="sticker_pig">Pig</string>
+    <string name="sticker_duck">Duck</string>
+    <string name="sticker_fish">Fish</string>
+    <string name="sticker_bird">Bird</string>
+    <string name="mode_color">Animal colouring pages</string>
 </resources>
