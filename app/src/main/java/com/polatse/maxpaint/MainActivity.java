@@ -24,7 +24,12 @@ public class MainActivity extends Activity {
     private Gallery gallery;
     /** Gallery id of the drawing on the canvas; null until first saved (or after open/clear). */
     private String drawingId;
-    private static final String MODE_FREE = "free";
+    static final String MODE_FREE = "free";
+    static final String MODE_STICKER = "sticker";
+    static final String MODE_FAMILY = "family";
+    /** Mode of the canvas; loaded is false until a mode was opened from home this run. */
+    private String mode = MODE_FREE;
+    private boolean modeLoaded;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -35,7 +40,7 @@ public class MainActivity extends Activity {
         sounds = new Sounds(this);
         drawView.setSounds(sounds);
         colorBar = new ColorBar(this, drawView::setColor);
-        toolBar = new ToolBar(this, drawView::setTool, drawView::setShape, drawView::undo, this::clearAll, this::openGallery);
+        toolBar = new ToolBar(this, drawView::setTool, drawView::setShape, drawView::undo, this::clearAll, this::showHome);
         drawView.setColor(colorBar.firstColor());
 
         canvasFrame = new FrameLayout(this);
@@ -56,12 +61,14 @@ public class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         }
         if (!prefs.setupDone()) show(new SetupView(this, this::finishSetup));
+        else showHome();
     }
 
     private void finishSetup() {
         PinGate.change(this, () -> {
             prefs.setSetupDone();
             if (prefs.autoPin()) Kiosk.pin(this);
+            showHome();
         });
     }
 
@@ -84,9 +91,36 @@ public class MainActivity extends Activity {
         overlay = null;
     }
 
-    /** Back never leaves the app; it only closes a parent screen. Setup cannot be skipped. */
+    /** Back never leaves the app. Setup and home stay; the child gallery goes back home. */
     private void back() {
-        if (overlay != null && !(overlay instanceof SetupView)) close();
+        if (overlay == null || overlay instanceof SetupView || overlay instanceof HomeView) return;
+        if (overlay instanceof GalleryView && !((GalleryView) overlay).isParent()) showHome();
+        else close();
+    }
+
+    /** Home screen (toolbar home button, launch, child gallery close). */
+    void showHome() {
+        save();
+        show(new HomeView(this));
+    }
+
+    /** Switches to a mode and reopens that mode's last drawing (same mode: just back to it). */
+    void openMode(String m) {
+        save();
+        close();
+        if (modeLoaded && m.equals(mode)) return;
+        mode = m;
+        modeLoaded = true;
+        drawView.clear();
+        drawingId = null;
+        String id = prefs.last(m);
+        if (id == null) return;
+        gallery.load(id, b -> {
+            if (b == null || !m.equals(mode)) return;
+            drawView.load(b);
+            b.recycle();
+            drawingId = id;
+        });
     }
 
     @SuppressWarnings("deprecation")
@@ -100,6 +134,7 @@ public class MainActivity extends Activity {
         save();
         drawView.clear();
         drawingId = null;
+        prefs.setLast(mode, null);
     }
 
     /** Auto-save: only when changed; blank canvases are skipped by Gallery. */
@@ -108,10 +143,11 @@ public class MainActivity extends Activity {
         Bitmap b = drawView.snapshot();
         if (b == null) return;
         drawView.markSaved();
-        drawingId = gallery.save(drawingId, b, drawView.getWidth(), drawView.getHeight(), MODE_FREE);
+        drawingId = gallery.save(drawingId, b, drawView.getWidth(), drawView.getHeight(), mode);
+        prefs.setLast(mode, drawingId);
     }
 
-    /** Child gallery (home button for now). */
+    /** Child gallery, from the home screen. */
     void openGallery() {
         save();
         show(new GalleryView(this, gallery, false));
@@ -123,12 +159,14 @@ public class MainActivity extends Activity {
         show(new GalleryView(this, gallery, true));
     }
 
-    /** Reopens a saved drawing. Changes to it are saved as a new drawing. */
+    /** Reopens a saved drawing in its own mode. Changes to it are saved as a new drawing. */
     void openDrawing(String id) {
         save();
         close();
         gallery.load(id, b -> {
             if (b == null) return;
+            mode = gallery.mode(id);
+            modeLoaded = true;
             drawView.load(b);
             b.recycle();
             drawingId = null;

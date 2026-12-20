@@ -41,7 +41,7 @@ public class GalleryView extends LinearLayout {
         top.setGravity(Gravity.END);
         LayoutParams lp = new LayoutParams((int) (BUTTON_DP * d), (int) (BUTTON_DP * d));
         lp.setMargins(m, m, m, m);
-        top.addView(new IconButton(a, R.drawable.ic_close, R.string.close, a::close), lp);
+        top.addView(new IconButton(a, R.drawable.ic_close, R.string.close, parent ? a::close : a::showHome), lp);
         addView(top, new LayoutParams(-1, -2));
 
         grid = new GridView(a);
@@ -65,6 +65,10 @@ public class GalleryView extends LinearLayout {
         addView(body, new LayoutParams(-1, 0, 1));
 
         gallery.list(this::show);
+    }
+
+    public boolean isParent() {
+        return parent;
     }
 
     private void show(List<Drawing> items) {

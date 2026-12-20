@@ -45,4 +45,8 @@
     <string name="delete_drawing">Delete drawing</string>
     <string name="delete_confirm">Tap again to delete</string>
     <string name="new_drawing">New drawing</string>
+    <string name="mode_free">Free drawing</string>
+    <string name="mode_sticker">Animal stickers</string>
+    <string name="mode_family">Family picture</string>
+    <string name="gallery">Gallery</string>
 </resources>

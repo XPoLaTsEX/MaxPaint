@@ -3,7 +3,7 @@ package com.polatse.maxpaint;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/** Parent settings: PIN, auto-pin, first-launch setup done. */
+/** Settings: PIN, auto-pin, first-launch setup done, last drawing per mode. */
 public class Prefs {
     private static final String FILE = "settings";
     private final SharedPreferences p;
@@ -34,5 +34,14 @@ public class Prefs {
 
     public void setSetupDone() {
         p.edit().putBoolean("setup_done", true).apply();
+    }
+
+    /** Gallery id of the drawing each mode last showed; null for a blank page. */
+    public String last(String mode) {
+        return p.getString("last_" + mode, null);
+    }
+
+    public void setLast(String mode, String id) {
+        p.edit().putString("last_" + mode, id).apply();
     }
 }

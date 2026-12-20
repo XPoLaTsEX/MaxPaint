@@ -80,6 +80,18 @@ public class Gallery {
         });
     }
 
+    /** Mode tag saved with the drawing; "free" if missing. Tiny file, read on the caller's thread. */
+    public String mode(String id) {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(file(id, ".txt"))) {
+            byte[] b = new byte[32];
+            int n = in.read(b);
+            String m = n > 0 ? new String(b, 0, n, StandardCharsets.UTF_8).trim() : "";
+            return m.isEmpty() ? "free" : m;
+        } catch (IOException e) {
+            return "free";
+        }
+    }
+
     public void delete(String id) {
         worker.execute(() -> deleteNow(id));
     }

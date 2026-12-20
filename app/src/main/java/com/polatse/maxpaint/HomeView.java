@@ -1,0 +1,54 @@
+package com.polatse.maxpaint;
+
+import android.graphics.Color;
+import android.view.Gravity;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+
+/** Home screen: Free, Sticker, Family modes and the gallery. Four big icons, no text. */
+public class HomeView extends LinearLayout {
+    private static final int MAX_DP = 300;
+    private final ImageView[] buttons;
+
+    public HomeView(MainActivity a) {
+        super(a);
+        setOrientation(VERTICAL);
+        setGravity(Gravity.CENTER);
+        setBackgroundColor(Color.WHITE);
+        setClickable(true);
+        buttons = new ImageView[]{
+                new IconButton(a, R.drawable.ic_mode_free, R.string.mode_free, () -> a.openMode(MainActivity.MODE_FREE)),
+                new IconButton(a, R.drawable.ic_mode_sticker, R.string.mode_sticker, () -> a.openMode(MainActivity.MODE_STICKER)),
+                new IconButton(a, R.drawable.ic_mode_family, R.string.mode_family, () -> a.openMode(MainActivity.MODE_FAMILY)),
+                new IconButton(a, R.drawable.ic_gallery, R.string.gallery, a::openGallery),
+        };
+    }
+
+    /** One row of four in landscape, two rows of two in portrait; buttons as big as fit. */
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        post(() -> arrange(w, h));
+    }
+
+    private void arrange(int w, int h) {
+        float d = getResources().getDisplayMetrics().density;
+        boolean wide = w > h;
+        int cols = wide ? 4 : 2;
+        int rows = wide ? 1 : 2;
+        int size = (int) Math.min(MAX_DP * d, Math.min(w / (cols + 0.6f), h / (rows + 0.6f)));
+        int m = size / 12;
+        removeAllViews();
+        LinearLayout row = null;
+        for (int i = 0; i < buttons.length; i++) {
+            if (i % cols == 0) {
+                row = new LinearLayout(getContext());
+                addView(row);
+            }
+            LayoutParams lp = new LayoutParams(size - 2 * m, size - 2 * m);
+            lp.setMargins(m, m, m, m);
+            buttons[i].setPadding(size / 10, size / 10, size / 10, size / 10);
+            row.addView(buttons[i], lp);
+        }
+    }
+}

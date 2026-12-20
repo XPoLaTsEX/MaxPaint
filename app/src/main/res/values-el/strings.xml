@@ -45,4 +45,8 @@
     <string name="delete_drawing">Διαγραφή ζωγραφιάς</string>
     <string name="delete_confirm">Πάτα ξανά για διαγραφή</string>
     <string name="new_drawing">Νέα ζωγραφιά</string>
+    <string name="mode_free">Ελεύθερη ζωγραφική</string>
+    <string name="mode_sticker">Αυτοκόλλητα ζώα</string>
+    <string name="mode_family">Οικογενειακή ζωγραφιά</string>
+    <string name="gallery">Πινακοθήκη</string>
 </resources>
