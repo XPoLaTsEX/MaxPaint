@@ -10,7 +10,9 @@ public enum Tool {
     SPRAY(R.drawable.ic_spray, R.string.tool_spray, 34, 255),
     ERASER(R.drawable.ic_eraser, R.string.tool_eraser, 56, 255),
     FILL(R.drawable.ic_fill, R.string.tool_fill, 0, 255),
-    SHAPE(R.drawable.ic_circle, R.string.shape_circle, 10, 255);
+    SHAPE(R.drawable.ic_circle, R.string.shape_circle, 10, 255),
+    /** Cars mode: drag the zoomed page. Draws nothing. */
+    HAND(R.drawable.ic_hand, R.string.tool_hand, 0, 255);
 
     public final int icon;
     public final int label;

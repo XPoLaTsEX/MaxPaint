@@ -24,7 +24,7 @@ import java.util.concurrent.Executors;
 
 /**
  * Saved drawings in app-private storage. Per drawing: id.png (paint layer), id_t.png (thumbnail),
- * id.txt (mode tag), id.front (family stickers, one per line), id.star (present when starred). All file work runs on one background thread.
+ * id.txt (mode tag), id.front (family stickers, one per line), id.car (car page and place), id.star (present when starred). All file work runs on one background thread.
  */
 public class Gallery {
     public interface Result<T> {
@@ -33,7 +33,7 @@ public class Gallery {
 
     private static final int KEEP = 60;
     private static final int THUMB = 360;
-    private static final String[] SUFFIXES = {".png", "_t.png", ".txt", ".front", ".star"};
+    private static final String[] SUFFIXES = {".png", "_t.png", ".txt", ".front", ".car", ".star"};
 
     private final File dir;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -50,7 +50,7 @@ public class Gallery {
      * are saved transparent, so reopening draws the current background under the child's work.
      */
     public String save(String id, Bitmap paint, Bitmap backdrop, int viewW, int viewH, String mode,
-                       List<StickerPlace> people) {
+                       List<StickerPlace> people, String car) {
         String use = id != null ? id : String.valueOf(System.currentTimeMillis());
         StringBuilder front = new StringBuilder();
         for (StickerPlace p : people) {
@@ -58,7 +58,7 @@ public class Gallery {
             if (line != null) front.append(line).append('\n');
         }
         worker.execute(() -> {
-            write(use, paint, backdrop, viewW, viewH, mode, front.toString());
+            write(use, paint, backdrop, viewW, viewH, mode, front.toString(), car);
             paint.recycle();
             prune();
         });
@@ -102,7 +102,21 @@ public class Gallery {
     /** Family stickers saved with the drawing (empty if none). Small file, read on the caller's thread. */
     public List<StickerPlace> people(String id) {
         List<StickerPlace> out = new ArrayList<>();
-        File f = file(id, ".front");
+        for (String line : read(file(id, ".front")).split("\n")) {
+            StickerPlace p = line.isEmpty() ? null : StickerPlace.decode(line);
+            if (p != null) out.add(p);
+        }
+        return out;
+    }
+
+    /** Car page line saved with a Cars drawing, or null. Tiny file, read on the caller's thread. */
+    public String car(String id) {
+        String s = read(file(id, ".car")).trim();
+        return s.isEmpty() ? null : s;
+    }
+
+    /** Whole small text file, or "" when missing. */
+    private static String read(File f) {
         try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
             byte[] b = new byte[(int) f.length()];
             int n = 0;
@@ -111,14 +125,10 @@ public class Gallery {
                 if (r < 0) break;
                 n += r;
             }
-            for (String line : new String(b, 0, n, StandardCharsets.UTF_8).split("\n")) {
-                StickerPlace p = line.isEmpty() ? null : StickerPlace.decode(line);
-                if (p != null) out.add(p);
-            }
+            return new String(b, 0, n, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            // No people saved.
+            return "";
         }
-        return out;
     }
 
     public void delete(String id) {
@@ -137,8 +147,8 @@ public class Gallery {
         });
     }
 
-    private void write(String id, Bitmap paint, Bitmap backdrop, int w, int h, String mode, String front) {
-        Rect box = "family".equals(mode) ? new Rect(0, 0, 1, 1) : content(paint);
+    private void write(String id, Bitmap paint, Bitmap backdrop, int w, int h, String mode, String front, String car) {
+        Rect box = backdrop != null ? new Rect(0, 0, 1, 1) : content(paint);
         if (box == null) return;
         box.union(0, 0, Math.min(w, paint.getWidth()), Math.min(h, paint.getHeight()));
         float s = Math.min(1f, (float) THUMB / Math.max(box.width(), box.height()));
@@ -153,6 +163,7 @@ public class Gallery {
             writeAtomic(file(id, ".png"), paint, null);
             writeAtomic(file(id, ".txt"), null, mode.getBytes(StandardCharsets.UTF_8));
             writeAtomic(file(id, ".front"), null, front.getBytes(StandardCharsets.UTF_8));
+            if (car != null) writeAtomic(file(id, ".car"), null, car.getBytes(StandardCharsets.UTF_8));
             writeAtomic(file(id, "_t.png"), thumb, null);
         } catch (IOException e) {
             Log.w("MaxPaint", "save failed", e);

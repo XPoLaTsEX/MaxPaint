@@ -5,7 +5,7 @@ import android.view.Gravity;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
-/** Home screen: Free, Sticker, Colouring, Family modes and the gallery. Big icons, no text. */
+/** Home screen: Free, Sticker, Colouring, Cars (when car pages exist), Family modes and the gallery. Big icons, no text. */
 public class HomeView extends LinearLayout {
     private static final int MAX_DP = 300;
     private final ImageView[] buttons;
@@ -16,13 +16,16 @@ public class HomeView extends LinearLayout {
         setGravity(Gravity.CENTER);
         setBackgroundColor(Color.WHITE);
         setClickable(true);
-        buttons = new ImageView[]{
-                new IconButton(a, R.drawable.ic_mode_free, R.string.mode_free, () -> a.openMode(MainActivity.MODE_FREE)),
-                new IconButton(a, R.drawable.ic_mode_sticker, R.string.mode_sticker, () -> a.openMode(MainActivity.MODE_STICKER)),
-                new IconButton(a, R.drawable.ic_mode_color, R.string.mode_color, () -> a.openMode(MainActivity.MODE_COLOR)),
-                new IconButton(a, R.drawable.ic_mode_family, R.string.mode_family, () -> a.openMode(MainActivity.MODE_FAMILY)),
-                new IconButton(a, R.drawable.ic_gallery, R.string.gallery, a::openGallery),
-        };
+        java.util.List<ImageView> list = new java.util.ArrayList<>();
+        list.add(new IconButton(a, R.drawable.ic_mode_free, R.string.mode_free, () -> a.openMode(MainActivity.MODE_FREE)));
+        list.add(new IconButton(a, R.drawable.ic_mode_sticker, R.string.mode_sticker, () -> a.openMode(MainActivity.MODE_STICKER)));
+        list.add(new IconButton(a, R.drawable.ic_mode_color, R.string.mode_color, () -> a.openMode(MainActivity.MODE_COLOR)));
+        if (CarPage.names(a).length > 0) {
+            list.add(new IconButton(a, R.drawable.ic_mode_cars, R.string.mode_cars, () -> a.openMode(MainActivity.MODE_CARS)));
+        }
+        list.add(new IconButton(a, R.drawable.ic_mode_family, R.string.mode_family, () -> a.openMode(MainActivity.MODE_FAMILY)));
+        list.add(new IconButton(a, R.drawable.ic_gallery, R.string.gallery, a::openGallery));
+        buttons = list.toArray(new ImageView[0]);
     }
 
     /** One row in landscape, rows of three in portrait; buttons as big as fit. */

@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     static final String MODE_STICKER = "sticker";
     static final String MODE_FAMILY = "family";
     static final String MODE_COLOR = "coloring";
+    static final String MODE_CARS = "cars";
     /** Mode of the canvas; loaded is false until a mode was opened from home this run. */
     private String mode = MODE_FREE;
     private boolean modeLoaded;
@@ -49,7 +50,8 @@ public class MainActivity extends Activity {
         toolBar = new ToolBar(this, t -> {
             drawView.setTool(t);
             clearBars();
-        }, drawView::setShape, drawView::undo, this::clearAll, this::showHome);
+        }, drawView::setShape, drawView::undo, this::clearAll, this::showHome,
+                drawView::zoomIn, drawView::zoomOut);
         drawView.setColor(colorBar.firstColor());
         drawView.setOnStickerPlaced(() -> {
             clearBars();
@@ -114,7 +116,7 @@ public class MainActivity extends Activity {
     /** Back never leaves the app. Setup and home stay; the child gallery goes back home. */
     private void back() {
         if (overlay == null || overlay instanceof SetupView || overlay instanceof HomeView) return;
-        if (overlay instanceof AnimalPicker) showHome();
+        if (overlay instanceof AnimalPicker || overlay instanceof CarPicker) showHome();
         else if (overlay instanceof GalleryView && !((GalleryView) overlay).isParent()) showHome();
         else close();
     }
@@ -137,12 +139,18 @@ public class MainActivity extends Activity {
         drawingId = null;
         String id = prefs.last(m);
         if (id == null) {
-            if (MODE_COLOR.equals(m)) pickAnimal();
+            pickPage();
             return;
         }
         gallery.load(id, b -> {
-            if (b == null && MODE_COLOR.equals(mode)) pickAnimal();
-            if (b == null || !m.equals(mode)) return;
+            if (!m.equals(mode)) {
+                if (b != null) b.recycle();
+                return;
+            }
+            if (b == null || !setCar(id)) {
+                pickPage();
+                return;
+            }
             drawView.load(b, gallery.people(id));
             b.recycle();
             drawingId = id;
@@ -161,7 +169,31 @@ public class MainActivity extends Activity {
         drawView.clear();
         drawingId = null;
         prefs.setLast(mode, null);
+        pickPage();
+    }
+
+    /** Colouring modes start a new page from a picker; other modes start blank. */
+    private void pickPage() {
         if (MODE_COLOR.equals(mode)) pickAnimal();
+        else if (MODE_CARS.equals(mode)) pickCar();
+    }
+
+    /** Cars mode: choose the car for a new page. */
+    private void pickCar() {
+        show(new CarPicker(this, CarPage.names(this), n -> {
+            close();
+            CarPage c = CarPage.load(this, n);
+            if (c != null) drawView.pageCar(c);
+            drawingId = null;
+        }));
+    }
+
+    /** Before loading a Cars drawing: its car page and place. False if it can't be read. */
+    private boolean setCar(String id) {
+        if (!MODE_CARS.equals(mode)) return true;
+        CarPage c = CarPage.decode(this, gallery.car(id));
+        drawView.setCar(c);
+        return c != null;
     }
 
     /** Colouring mode: choose the animal for a new page. */
@@ -180,7 +212,7 @@ public class MainActivity extends Activity {
         if (b == null) return;
         drawView.markSaved();
         drawingId = gallery.save(drawingId, b, drawView.backdrop(), drawView.getWidth(), drawView.getHeight(), mode,
-                drawView.people());
+                drawView.people(), drawView.carLine());
         prefs.setLast(mode, drawingId);
     }
 
@@ -205,6 +237,12 @@ public class MainActivity extends Activity {
             mode = gallery.mode(id);
             modeLoaded = true;
             applyMode();
+            if (!setCar(id)) {
+                b.recycle();
+                drawView.clear();
+                pickPage();
+                return;
+            }
             drawView.load(b, gallery.people(id));
             b.recycle();
             drawingId = null;
@@ -227,6 +265,9 @@ public class MainActivity extends Activity {
         stickerBar.setVisibility(MODE_STICKER.equals(mode) ? View.VISIBLE : View.GONE);
         familyBar.setVisibility(family ? View.VISIBLE : View.GONE);
         drawView.setScene(family);
+        boolean cars = MODE_CARS.equals(mode);
+        if (!cars) drawView.setCar(null);
+        if (toolBar.setCarMode(cars)) drawView.setTool(Tool.BRUSH);
         if (drawView.hasSticker()) {
             drawView.setSticker(null, false);
             clearBars();

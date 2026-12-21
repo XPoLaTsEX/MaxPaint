@@ -12,6 +12,8 @@ public class Stroke implements Action {
     public final Path path = new Path();
     public float lastX;
     public float lastY;
+    /** Cars mode: the car region this stroke stays inside, or null. */
+    public Region region;
 
     public Stroke(Tool tool, Paint paint, float x, float y) {
         this.tool = tool;

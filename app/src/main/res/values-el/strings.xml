@@ -67,4 +67,8 @@
     <string name="sticker_cloud">Σύννεφο</string>
     <string name="sticker_flower">Λουλούδι</string>
     <string name="mode_color">Ζωάκια για ζωγραφική</string>
+    <string name="mode_cars">Αυτοκίνητα για ζωγραφική</string>
+    <string name="tool_hand">Μετακίνηση εικόνας</string>
+    <string name="zoom_in">Μεγέθυνση</string>
+    <string name="zoom_out">Σμίκρυνση</string>
 </resources>

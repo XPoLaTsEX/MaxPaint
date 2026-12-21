@@ -7,6 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.util.SparseArray;
 import android.view.MotionEvent;
@@ -61,6 +62,18 @@ public class DrawView extends View {
     private Sticker pageSticker;
     /** Stickers on this page, in placing order; a later one goes behind nearer ones (Sticker.depth). */
     private final List<StickerPlace> people = new ArrayList<>();
+    /** Cars mode: the car page; paint stays inside the region where a touch started. */
+    private CarPage car;
+    private static final float MAX_ZOOM = 4f;
+    private final Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG);
+    /** View transform: screen = paint layer * zoom + pan. Only Cars mode zooms. */
+    private float zoom = 1f, panX, panY;
+    /** Zoom step 1..MAX_ZOOM over the base transform, which fits the car frame into the view. */
+    private int level = 1;
+    private float baseZoom = 1f, baseX, baseY;
+    /** Finger moving the page with the hand tool, or -1. */
+    private int handId = -1;
+    private float handX, handY;
 
     public DrawView(Context context) {
         super(context);
@@ -96,6 +109,77 @@ public class DrawView extends View {
 
     public void setSounds(Sounds sounds) {
         this.sounds = sounds;
+    }
+
+    /** Cars mode page (null in other modes). Takes effect at the next clear or load. */
+    public void setCar(CarPage c) {
+        car = c;
+    }
+
+    /** Saved car name and place, or null outside Cars mode. */
+    public String carLine() {
+        return car != null ? car.encode() : null;
+    }
+
+    /** Car colouring page: the car stands on the road, fitted to the view; undo stops at it. */
+    public void pageCar(CarPage c) {
+        car = c;
+        if (getWidth() > 0) c.fit(getWidth(), getHeight());
+        clear();
+    }
+
+    public void zoomIn() {
+        zoomTo(Math.min((int) MAX_ZOOM, level + 1));
+    }
+
+    public void zoomOut() {
+        zoomTo(Math.max(1, level - 1));
+    }
+
+    /** Zooms around the screen centre; back at step 1 the base transform returns. */
+    private void zoomTo(int step) {
+        if (step == level || strokes.size() > 0) return;
+        float cx = (getWidth() / 2f - panX) / zoom, cy = (getHeight() / 2f - panY) / zoom;
+        level = step;
+        zoom = baseZoom * level;
+        panX = getWidth() / 2f - cx * zoom;
+        panY = getHeight() / 2f - cy * zoom;
+        clampPan();
+        invalidate();
+    }
+
+    /** Keeps the point at the screen centre inside the car frame (or the view, without a car). */
+    private void clampPan() {
+        if (level == 1) {
+            zoom = baseZoom;
+            panX = baseX;
+            panY = baseY;
+            return;
+        }
+        RectF f = car != null ? car.frame() : new RectF(0, 0, getWidth(), getHeight());
+        float cx = (getWidth() / 2f - panX) / zoom, cy = (getHeight() / 2f - panY) / zoom;
+        cx = Math.max(f.left, Math.min(f.right, cx));
+        cy = Math.max(f.top, Math.min(f.bottom, cy));
+        panX = getWidth() / 2f - cx * zoom;
+        panY = getHeight() / 2f - cy * zoom;
+    }
+
+    /** Back to step 1. The base shows the page as drawn, unless the car frame doesn't fit (after a rotation). */
+    private void resetZoom() {
+        level = 1;
+        handId = -1;
+        baseZoom = 1f;
+        baseX = baseY = 0;
+        int w = getWidth(), h = getHeight();
+        if (car != null && w > 0 && h > 0) {
+            RectF f = car.frame();
+            if (f.left < 0 || f.top < 0 || f.right > w || f.bottom > h) {
+                baseZoom = Math.min(1f, Math.min(w / f.width(), h / f.height()));
+                baseX = w / 2f - f.centerX() * baseZoom;
+                baseY = h / 2f - f.centerY() * baseZoom;
+            }
+        }
+        clampPan();
     }
 
     public void setColor(int color) {
@@ -161,6 +245,7 @@ public class DrawView extends View {
         people.addAll(savedPeople);
         bitmapCanvas.drawBitmap(saved, 0, 0, null);
         history.reset(bitmap);
+        resetZoom();
         dirty = false;
         untouched = false;
         invalidate();
@@ -184,6 +269,7 @@ public class DrawView extends View {
         blank();
         people.clear();
         history.reset(bitmap);
+        resetZoom();
         dirty = false;
         untouched = true;
         pageSticker = null;
@@ -197,8 +283,13 @@ public class DrawView extends View {
         side = Math.max(side, Math.max(w, h));
         if (side <= 0) return;
         if (bitmap != null && bitmap.getWidth() >= side) {
-            if (!untouched || (w == oldw && h == oldh)) return;
+            if (w == oldw && h == oldh) return;
+            if (!untouched) {
+                resetZoom();
+                return;
+            }
             if (pageSticker != null) page(pageSticker);
+            else if (car != null) pageCar(car);
             else if (scene) clear();
             return;
         }
@@ -224,6 +315,12 @@ public class DrawView extends View {
 
     /** Empty page: white, or sky + grass in scene mode. */
     private void blank() {
+        if (car != null) {
+            backdrop = car.backdrop(bitmap.getWidth());
+            bitmapCanvas.drawBitmap(backdrop, 0, 0, null);
+            car.draw(bitmapCanvas);
+            return;
+        }
         if (!scene) {
             bitmap.eraseColor(Color.WHITE);
             backdrop = null;
@@ -273,12 +370,31 @@ public class DrawView extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        canvas.drawColor(Color.WHITE);
-        if (bitmap != null) canvas.drawBitmap(bitmap, 0, 0, null);
+        canvas.drawColor(car != null ? CarPage.SKY_TOP : Color.WHITE);
+        canvas.save();
+        canvas.translate(panX, panY);
+        canvas.scale(zoom, zoom);
+        if (bitmap != null) canvas.drawBitmap(bitmap, 0, 0, zoom > 1f ? smooth : null);
         for (int i = 0; i < strokes.size(); i++) {
             Stroke s = strokes.valueAt(i);
-            if (s.tool != Tool.SPRAY) canvas.drawPath(s.path, s.paint);
+            if (s.tool == Tool.SPRAY) continue;
+            if (s.region == null) {
+                canvas.drawPath(s.path, s.paint);
+                continue;
+            }
+            int layer = s.region.begin(canvas);
+            canvas.drawPath(s.path, s.paint);
+            s.region.end(canvas, layer);
         }
+        canvas.restore();
+    }
+
+    private float toPageX(float x) {
+        return (x - panX) / zoom;
+    }
+
+    private float toPageY(float y) {
+        return (y - panY) / zoom;
     }
 
     @Override
@@ -290,19 +406,36 @@ public class DrawView extends View {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_POINTER_DOWN:
                 if (group == null) group = new ActionGroup();
-                down(id, e.getX(index), e.getY(index));
+                if (sticker == null && tool == Tool.HAND) {
+                    if (handId < 0) {
+                        handId = id;
+                        handX = e.getX(index);
+                        handY = e.getY(index);
+                    }
+                    break;
+                }
+                down(id, toPageX(e.getX(index)), toPageY(e.getY(index)));
                 break;
             case MotionEvent.ACTION_MOVE:
+                int hand = handId < 0 ? -1 : e.findPointerIndex(handId);
+                if (hand >= 0) {
+                    panX += e.getX(hand) - handX;
+                    panY += e.getY(hand) - handY;
+                    handX = e.getX(hand);
+                    handY = e.getY(hand);
+                    clampPan();
+                }
                 for (int p = 0; p < e.getPointerCount(); p++) {
                     Stroke s = strokes.get(e.getPointerId(p));
                     if (s == null) continue;
                     for (int h = 0; h < e.getHistorySize(); h++) {
-                        moveTo(s, e.getHistoricalX(p, h), e.getHistoricalY(p, h));
+                        moveTo(s, toPageX(e.getHistoricalX(p, h)), toPageY(e.getHistoricalY(p, h)));
                     }
-                    moveTo(s, e.getX(p), e.getY(p));
+                    moveTo(s, toPageX(e.getX(p)), toPageY(e.getY(p)));
                 }
                 break;
             case MotionEvent.ACTION_POINTER_UP:
+                if (id == handId) handId = -1;
                 finish(strokes.get(id));
                 strokes.remove(id);
                 break;
@@ -310,6 +443,7 @@ public class DrawView extends View {
             case MotionEvent.ACTION_CANCEL:
                 for (int i = 0; i < strokes.size(); i++) finish(strokes.valueAt(i));
                 strokes.clear();
+                handId = -1;
                 if (group != null && !group.isEmpty()) {
                     history.add(group, bitmap);
                     dirty = true;
@@ -323,21 +457,37 @@ public class DrawView extends View {
     }
 
     private void down(int id, float x, float y) {
+        float d = density / zoom;
+        Region region = null;
+        if (car != null) {
+            region = car.regionAt(x, y);
+            if (region == null) return;
+        }
         if (sticker != null) {
-            float side = STICKER_DP * sticker.scale() * density;
+            float side = STICKER_DP * sticker.scale() * d;
             if (sticker.sky() && backdrop != null) {
                 y = Math.min(y, skyBottom - side * (StickerPlace.CLOUD_BOTTOM - 0.5f));
             }
             StickerPlace sp = new StickerPlace(sticker, x, y, side, people);
-            sp.apply(bitmap, bitmapCanvas);
-            people.add(sp);
-            group.add(sp);
+            Action a = region != null ? new Clipped(region, sp) : sp;
+            a.apply(bitmap, bitmapCanvas);
+            if (region == null) people.add(sp);
+            group.add(a);
             if (sounds != null) sounds.pop();
             if (!repeat) {
                 sticker = null;
                 tool = Tool.BRUSH;
                 if (onStickerPlaced != null) onStickerPlaced.run();
             }
+        } else if (tool == Tool.FILL && region != null) {
+            Paint p = new Paint();
+            p.setColor(color | 0xFF000000);
+            android.graphics.Path all = new android.graphics.Path();
+            all.addRect(region.dst, android.graphics.Path.Direction.CW);
+            Action a = new Clipped(region, new Stamp(all, p));
+            a.apply(bitmap, bitmapCanvas);
+            group.add(a);
+            if (sounds != null) sounds.pop();
         } else if (tool == Tool.FILL) {
             if (isBackdrop((int) x, (int) y)) return;
             Fill f = new Fill((int) x, (int) y, color, Math.round(POCKET_DP * POCKET_DP * density * density));
@@ -346,17 +496,18 @@ public class DrawView extends View {
             group.add(f);
             if (sounds != null) sounds.pop();
         } else if (tool == Tool.SHAPE) {
-            Stamp st = new Stamp(shape.path(x, y, STAMP_RADIUS_DP * density),
-                    tool.makePaint(color, density));
+            Action st = new Stamp(shape.path(x, y, STAMP_RADIUS_DP * d), tool.makePaint(color, d));
+            if (region != null) st = new Clipped(region, st);
             st.apply(bitmap, bitmapCanvas);
             group.add(st);
             if (sounds != null) sounds.pop();
         } else if (strokes.size() < MAX_FINGERS) {
-            Paint p = tool.makePaint(color, density);
-            if (tool == Tool.ERASER && backdrop != null) {
+            Paint p = tool.makePaint(color, d);
+            if (tool == Tool.ERASER && backdrop != null && car == null) {
                 p.setShader(new BitmapShader(backdrop, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
             }
             Stroke s = new Stroke(tool, p, x, y);
+            s.region = region;
             strokes.put(id, s);
             if (tool == Tool.SPRAY) spray(s, x, y);
         }
@@ -364,7 +515,7 @@ public class DrawView extends View {
 
     private void moveTo(Stroke s, float x, float y) {
         if (sounds != null) {
-            sounds.moved(s.tool, (float) Math.hypot(x - s.lastX, y - s.lastY) / density);
+            sounds.moved(s.tool, (float) Math.hypot(x - s.lastX, y - s.lastY) * zoom / density);
         }
         if (s.tool == Tool.SPRAY) {
             spray(s, x, y);
@@ -377,7 +528,11 @@ public class DrawView extends View {
 
     private void spray(Stroke s, float x, float y) {
         float radius = s.paint.getStrokeWidth();
-        float dot = 1.5f * density;
+        float dot = radius * 0.044f;
+        int layer = 0;
+        if (s.region != null) {
+            layer = bitmapCanvas.saveLayer(x - radius - dot, y - radius - dot, x + radius + dot, y + radius + dot, null);
+        }
         for (int i = 0; i < SPRAY_DOTS; i++) {
             double angle = random.nextDouble() * Math.PI * 2;
             double dist = Math.sqrt(random.nextDouble()) * radius;
@@ -385,14 +540,16 @@ public class DrawView extends View {
             bitmapCanvas.drawCircle(dx, dy, dot, s.paint);
             s.path.addCircle(dx, dy, dot, android.graphics.Path.Direction.CW);
         }
+        if (s.region != null) s.region.end(bitmapCanvas, layer);
     }
 
     private void finish(Stroke s) {
         if (s == null) return;
+        Action a = s.region != null ? new Clipped(s.region, s) : s;
         if (s.tool != Tool.SPRAY) {
             s.path.lineTo(s.lastX, s.lastY);
-            s.apply(bitmap, bitmapCanvas);
+            a.apply(bitmap, bitmapCanvas);
         }
-        group.add(s);
+        group.add(a);
     }
 }

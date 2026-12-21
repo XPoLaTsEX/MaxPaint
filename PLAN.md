@@ -42,6 +42,7 @@
 - Family stickers (Phase 10): mom, dad, brother, sister, house, tree, mountains, cloud, flower. Family mode shows only these. Sun is part of the background, not a sticker. People follow the user's reference style: round-cornered heads, big round eyes with pupils, hair, arms at the sides; thinner outline than animals.
 - Family depth (Phase 11): back to front clouds, mountains, house, tree, people + flowers. A sticker placed later is cut out where nearer stickers stand; same depth = placing order. Clouds snap up into the sky (above the hills). Placed family stickers are saved per drawing (id.front).
 - Sticker repeat (Phase 11): hold a sticker button 2 s (orange ring) to keep it; every tap places a copy until a tool or another sticker is picked.
+- Cars mode (Phase 12, 2026-12-21): 6th home button, shown only when car pages exist. Pages are the user's own downloaded car drawings, cut one car per PNG by tools/make_cars.py into the git-ignored app/src/main/assets/cars/. The public GitHub repo and APK never contain them (copyright); without them the button hides. Fixed sky + road page; the car sits on the road. Every tool (pencil, brush, marker, spray, eraser, shapes) is clipped to the car region where the touch started; the bucket fills that whole region; touches on the sky, road or a line do nothing. Zoom with big + and - buttons (1x to 4x) and a hand tool to drag; no pinch, so multi-finger drawing stays. Tool sizes stay the same on screen, so zoomed strokes are finer. Saved drawings keep the car name and place (id.car).
 - Release: privacy policy ("no data collected") on GitHub Pages. App icon: user-provided artwork (foreground 432x432 PNG, safe zone central 264x264, or SVG; background color/PNG; 512x512 Play PNG). Placeholder icon until Phase 11.
 
 ## Phases
@@ -57,6 +58,8 @@
 9. Paint inside stickers: flood fill limited by outline (stickers drawn with black outline; fill respects outline pixels).
 10. Family mode: sky + grass background, stickers for mom, dad, brother, sister, house, tree, mountains, sun; reuse sticker system.
 11. Polish and release: app icon, tablet layouts, edge cases (rotation, low memory), signed release AAB, Play listing notes, Families policy checklist (target audience, privacy policy, no ads SDK, data safety = no data collected).
+
+12. Cars mode: car picker, sky + road page, region-clipped tools, zoom buttons + hand tool, gallery reopen.
 
 ## Phase prompt template
 Read CLAUDE.md and PLAN.md. Do ONLY Phase N: <title>. Minimal talk. Build with ./gradlew assembleDebug. End with <=5 bullets: changes + how to test.

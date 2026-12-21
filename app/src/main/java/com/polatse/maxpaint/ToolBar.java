@@ -9,9 +9,13 @@ public class ToolBar extends ButtonBar {
     private Shape shape = Shape.CIRCLE;
     /** Selected tool button, kept while a sticker is picked. */
     private android.view.View current;
+    /** Cars mode only: hand tool, zoom in, zoom out. */
+    private final android.view.View hand;
+    private final android.view.View zoomIn;
+    private final android.view.View zoomOut;
 
     public ToolBar(Context context, Consumer<Tool> onTool, Consumer<Shape> onShape,
-                   Runnable onUndo, Runnable onNew, Runnable onHome) {
+                   Runnable onUndo, Runnable onNew, Runnable onHome, Runnable onZoomIn, Runnable onZoomOut) {
         super(context);
         for (Tool tool : Tool.values()) {
             boolean isShape = tool == Tool.SHAPE;
@@ -34,6 +38,16 @@ public class ToolBar extends ButtonBar {
                 current = b;
             }
         }
+        hand = getChildAt(Tool.HAND.ordinal());
+        ImageView in = icon(context, R.drawable.ic_zoom_in, R.string.zoom_in);
+        in.setOnClickListener(v -> onZoomIn.run());
+        addView(in);
+        zoomIn = in;
+        ImageView out = icon(context, R.drawable.ic_zoom_out, R.string.zoom_out);
+        out.setOnClickListener(v -> onZoomOut.run());
+        addView(out);
+        zoomOut = out;
+        setCarMode(false);
         ImageView undo = icon(context, R.drawable.ic_undo, R.string.undo);
         undo.setOnClickListener(v -> onUndo.run());
         addView(undo);
@@ -43,6 +57,17 @@ public class ToolBar extends ButtonBar {
         ImageView home = icon(context, R.drawable.ic_home, R.string.home);
         home.setOnClickListener(v -> onHome.run());
         addView(home);
+    }
+
+    /** Shows the hand and zoom buttons (Cars mode); leaving it with the hand picked returns to the brush. */
+    public boolean setCarMode(boolean on) {
+        int v = on ? VISIBLE : GONE;
+        hand.setVisibility(v);
+        zoomIn.setVisibility(v);
+        zoomOut.setVisibility(v);
+        if (on || current != hand) return false;
+        selectBrush();
+        return true;
     }
 
     /** Highlight the brush (after a sticker was placed). */

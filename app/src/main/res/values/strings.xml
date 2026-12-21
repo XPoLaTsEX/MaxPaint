@@ -67,4 +67,8 @@
     <string name="sticker_cloud">Cloud</string>
     <string name="sticker_flower">Flower</string>
     <string name="mode_color">Animal colouring pages</string>
+    <string name="mode_cars">Car colouring pages</string>
+    <string name="tool_hand">Move the picture</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
 </resources>

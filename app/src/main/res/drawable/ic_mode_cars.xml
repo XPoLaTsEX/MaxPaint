@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Cars mode: a plain red car on a road under a blue sky -->
+    <path android:fillColor="#FF90CAF9" android:pathData="M1,2h22v14H1z" />
+    <path android:fillColor="#FF757575" android:pathData="M1,16h22v6H1z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M3,19h4v1H3zM10,19h4v1h-4zM17,19h4v1h-4z" />
+    <path android:fillColor="#FFE53935" android:strokeColor="#FF222222" android:strokeWidth="0.7"
+        android:strokeLineJoin="round"
+        android:pathData="M3,15v-3l2,-0.5 2.5,-3.5h7l3,3.5 3,0.8V15z" />
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF222222" android:strokeWidth="0.5"
+        android:pathData="M8.3,11.3l1.8,-2.5h2.4v2.5zM13.5,11.3V8.8h0.8l2.1,2.5z" />
+    <path android:fillColor="#FF222222" android:pathData="M7,15m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0M17,15m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+    <path android:fillColor="#FFBDBDBD" android:pathData="M7,15m-0.8,0a0.8,0.8 0,1 1,1.6 0a0.8,0.8 0,1 1,-1.6 0M17,15m-0.8,0a0.8,0.8 0,1 1,1.6 0a0.8,0.8 0,1 1,-1.6 0" />
+</vector>
