@@ -1,12 +1,12 @@
 # Car colouring pages for personal builds: cuts the user's own line drawings in
 # ~/Desktop/Drawings app/ into one car per PNG (black lines, white inside, transparent outside).
-# Output goes to the git-ignored app/src/main/assets/cars/ (+ region maps in carmaps/), so the public repo and APK never hold them.
+# Output goes to the git-ignored app/src/debug/assets/cars/ (debug builds only) (+ region maps in carmaps/), so the public repo and APK never hold them.
 # Run from the project root: python3 tools/make_cars.py
 import os, sys, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 src = os.path.expanduser("~/Desktop/Drawings app/")
-out = sys.argv[1] if len(sys.argv) > 1 else "app/src/main/assets/cars"
+out = sys.argv[1] if len(sys.argv) > 1 else "app/src/debug/assets/cars"
 maps = os.path.join(os.path.dirname(out), "carmaps")
 os.makedirs(out, exist_ok=True); os.makedirs(maps, exist_ok=True)
 F1="678f9f56c1f887b668ed274211d33348.jpg"; F2="f943bf116c833ca38af9128e3c33b706.jpg"
