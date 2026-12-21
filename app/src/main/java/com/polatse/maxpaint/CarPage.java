@@ -23,6 +23,8 @@ import java.util.Map;
  */
 public class CarPage {
     static final String DIR = "cars";
+    /** Region maps from tools/make_cars.py, same names: id = red * 256 + green. */
+    private static final String MAPS = "carmaps";
     static final int SKY_TOP = 0xFF64B5F6;
     private static final int SKY_LOW = 0xFFD6EEFF;
     private static final int VERGE = 0xFF8CCE64;
@@ -42,14 +44,19 @@ public class CarPage {
     private final Map<Integer, Region> regions = new HashMap<>();
     private final RectF dst = new RectF();
 
-    private CarPage(String name, Bitmap art) {
+    private CarPage(String name, Bitmap art, Bitmap map) {
         this.name = name;
         this.art = art;
         w = art.getWidth();
         h = art.getHeight();
         labels = new int[w * h];
-        art.getPixels(labels, 0, w, 0, 0, w, h);
-        label();
+        if (map != null && map.getWidth() == w && map.getHeight() == h) {
+            map.getPixels(labels, 0, w, 0, 0, w, h);
+            read();
+        } else {
+            art.getPixels(labels, 0, w, 0, 0, w, h);
+            label();
+        }
     }
 
     /** Page file names, sorted; empty when the folder is missing. */
@@ -73,7 +80,7 @@ public class CarPage {
 
     public static CarPage load(Context c, String name) {
         Bitmap b = decode(c, name, null);
-        return b == null ? null : new CarPage(name, b);
+        return b == null ? null : new CarPage(name, b, decode(c, MAPS, name, null));
     }
 
     /** Page and place from encode(), or null. */
@@ -91,7 +98,11 @@ public class CarPage {
     }
 
     private static Bitmap decode(Context c, String name, BitmapFactory.Options o) {
-        try (InputStream in = c.getAssets().open(DIR + "/" + name)) {
+        return decode(c, DIR, name, o);
+    }
+
+    private static Bitmap decode(Context c, String dir, String name, BitmapFactory.Options o) {
+        try (InputStream in = c.getAssets().open(dir + "/" + name)) {
             return BitmapFactory.decodeStream(in, null, o);
         } catch (IOException | OutOfMemoryError e) {
             return null;
@@ -173,19 +184,52 @@ public class CarPage {
 
     private Region make(int id) {
         int x0 = boxes[id * 4], y0 = boxes[id * 4 + 1], x1 = boxes[id * 4 + 2], y1 = boxes[id * 4 + 3];
-        int bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+        // One clear pixel around the region, so the box edge never falls on paint that must stay.
+        int bw = x1 - x0 + 3, bh = y1 - y0 + 3;
         int[] px = new int[bw * bh];
-        for (int y = 0; y < bh; y++) {
-            int row = (y0 + y) * w + x0;
-            for (int x = 0; x < bw; x++) if (labels[row + x] == id) px[y * bw + x] = 0xFF000000;
+        for (int y = 1; y < bh - 1; y++) {
+            int row = (y0 + y - 1) * w + x0 - 1;
+            for (int x = 1; x < bw - 1; x++) if (labels[row + x] == id) px[y * bw + x] = 0xFF000000;
         }
-        Bitmap mask = Bitmap.createBitmap(px, bw, bh, Bitmap.Config.ARGB_8888).extractAlpha();
+        // A full ARGB image, not extractAlpha(): software canvases draw an alpha-only bitmap as a coverage
+        // mask, so DST_IN would leave everything outside the region untouched when a stroke is saved.
+        Bitmap mask = Bitmap.createBitmap(px, bw, bh, Bitmap.Config.ARGB_8888);
         float sx = dst.width() / w, sy = dst.height() / h;
-        return new Region(mask, new RectF(dst.left + x0 * sx, dst.top + y0 * sy,
-                dst.left + (x1 + 1) * sx, dst.top + (y1 + 1) * sy));
+        RectF box = new RectF(dst.left + (x0 - 1) * sx, dst.top + (y0 - 1) * sy,
+                dst.left + (x1 + 2) * sx, dst.top + (y1 + 2) * sy);
+        // Whole pixels: a box edge between pixels left half-cut paint there, seen as thin straight lines.
+        android.graphics.Rect whole = new android.graphics.Rect();
+        box.roundOut(whole);
+        return new Region(mask, new RectF(whole));
     }
 
-    /** Turns the pixels into region numbers: opaque light pixels are inside, the rest is wall. */
+    /** Turns map colours into region numbers and finds each region's box. */
+    private void read() {
+        int n = 0;
+        for (int i = 0; i < labels.length; i++) {
+            int c = labels[i];
+            labels[i] = ((c >> 8) & 0xFF00) | ((c >> 8) & 0xFF);
+            n = Math.max(n, labels[i]);
+        }
+        boxes = new int[n * 4 + 4];
+        for (int id = 1; id <= n; id++) {
+            boxes[id * 4] = w;
+            boxes[id * 4 + 1] = h;
+            boxes[id * 4 + 2] = -1;
+            boxes[id * 4 + 3] = -1;
+        }
+        for (int i = 0; i < labels.length; i++) {
+            int id = labels[i];
+            if (id == 0) continue;
+            int x = i % w, y = i / w, b = id * 4;
+            if (x < boxes[b]) boxes[b] = x;
+            if (y < boxes[b + 1]) boxes[b + 1] = y;
+            if (x > boxes[b + 2]) boxes[b + 2] = x;
+            if (y > boxes[b + 3]) boxes[b + 3] = y;
+        }
+    }
+
+    /** Fallback without a map: turns the pixels into region numbers: opaque light pixels are inside, the rest is wall. */
     private void label() {
         for (int i = 0; i < labels.length; i++) {
             int c = labels[i];

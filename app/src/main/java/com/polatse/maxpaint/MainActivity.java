@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
         drawView = new DrawView(this);
         sounds = new Sounds(this);
         drawView.setSounds(sounds);
+        drawView.setStayInside(prefs.carInside());
         colorBar = new ColorBar(this, drawView::setColor);
         stickerBar = new StickerBar(this, Animals.ALL, this::pickSticker);
         familyBar = new StickerBar(this, Family.ALL, this::pickSticker);
@@ -283,6 +284,11 @@ public class MainActivity extends Activity {
         prefs.setAutoPin(on);
         if (on) Kiosk.pin(this);
         else Kiosk.unpin(this);
+    }
+
+    void setCarInside(boolean on) {
+        prefs.setCarInside(on);
+        drawView.setStayInside(on);
     }
 
     void exit() {

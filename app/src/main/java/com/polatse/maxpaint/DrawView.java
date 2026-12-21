@@ -64,6 +64,8 @@ public class DrawView extends View {
     private final List<StickerPlace> people = new ArrayList<>();
     /** Cars mode: the car page; paint stays inside the region where a touch started. */
     private CarPage car;
+    /** Cars mode: false lets pens, spray, shapes and stickers go anywhere; bucket and eraser keep to a part. */
+    private boolean inside = true;
     private static final float MAX_ZOOM = 4f;
     private final Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG);
     /** View transform: screen = paint layer * zoom + pan. Only Cars mode zooms. */
@@ -114,6 +116,10 @@ public class DrawView extends View {
     /** Cars mode page (null in other modes). Takes effect at the next clear or load. */
     public void setCar(CarPage c) {
         car = c;
+    }
+
+    public void setStayInside(boolean on) {
+        inside = on;
     }
 
     /** Saved car name and place, or null outside Cars mode. */
@@ -461,7 +467,9 @@ public class DrawView extends View {
         Region region = null;
         if (car != null) {
             region = car.regionAt(x, y);
-            if (region == null) return;
+            boolean keep = inside || tool == Tool.FILL || (tool == Tool.ERASER && sticker == null);
+            if (region == null && keep) return;
+            if (!keep) region = null;
         }
         if (sticker != null) {
             float side = STICKER_DP * sticker.scale() * d;

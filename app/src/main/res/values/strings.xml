@@ -33,6 +33,7 @@
     <string name="exit">Exit</string>
     <string name="mute">Sound on or off</string>
     <string name="auto_pin">Pin the app on start</string>
+    <string name="car_inside">Car paint stays inside the lines</string>
     <string name="change_pin">Change PIN</string>
     <string name="clear_all">Clear the drawing</string>
     <string name="open_settings">Open settings</string>

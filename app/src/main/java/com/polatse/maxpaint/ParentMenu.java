@@ -5,7 +5,7 @@ import android.view.Gravity;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
-/** Parent menu behind the PIN: exit, mute, auto-pin, change PIN, clear all, gallery, close. Icons only. */
+/** Parent menu behind the PIN: exit, mute, auto-pin, car paint inside, change PIN, clear all, gallery, close. Icons only. */
 public class ParentMenu extends LinearLayout {
     private static final int BUTTON_DP = 140;
 
@@ -27,6 +27,12 @@ public class ParentMenu extends LinearLayout {
             showPin(pin[0], prefs.autoPin());
         });
         showPin(pin[0], prefs.autoPin());
+        ImageView[] inside = new ImageView[1];
+        inside[0] = new IconButton(a, R.drawable.ic_inside, R.string.car_inside, () -> {
+            a.setCarInside(!prefs.carInside());
+            showPin(inside[0], prefs.carInside());
+        });
+        showPin(inside[0], prefs.carInside());
 
         addRow(new IconButton(a, R.drawable.ic_exit, R.string.exit, a::exit),
                 mute[0],
@@ -37,7 +43,7 @@ public class ParentMenu extends LinearLayout {
                     a.clearAll();
                 }),
                 new IconButton(a, R.drawable.ic_gallery, R.string.gallery_edit, a::openGalleryEdit));
-        addRow(new IconButton(a, R.drawable.ic_close, R.string.close, a::close));
+        addRow(inside[0], new IconButton(a, R.drawable.ic_close, R.string.close, a::close));
     }
 
     private static int muteIcon(Sounds sounds) {

@@ -33,6 +33,7 @@
     <string name="exit">Έξοδος</string>
     <string name="mute">Ήχος ναι ή όχι</string>
     <string name="auto_pin">Καρφίτσωμα εφαρμογής στην έναρξη</string>
+    <string name="car_inside">Το χρώμα στο αυτοκίνητο μένει μέσα στις γραμμές</string>
     <string name="change_pin">Αλλαγή PIN</string>
     <string name="clear_all">Καθαρισμός ζωγραφιάς</string>
     <string name="open_settings">Άνοιγμα ρυθμίσεων</string>

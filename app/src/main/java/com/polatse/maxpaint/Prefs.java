@@ -28,6 +28,15 @@ public class Prefs {
         p.edit().putBoolean("auto_pin", on).apply();
     }
 
+    /** Cars mode: paint stays inside the car part where a touch started. Off lets older kids paint anywhere. */
+    public boolean carInside() {
+        return p.getBoolean("car_inside", true);
+    }
+
+    public void setCarInside(boolean on) {
+        p.edit().putBoolean("car_inside", on).apply();
+    }
+
     public boolean setupDone() {
         return p.getBoolean("setup_done", false);
     }
