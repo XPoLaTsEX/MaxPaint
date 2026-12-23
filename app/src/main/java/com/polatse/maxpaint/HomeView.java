@@ -42,6 +42,8 @@ public class HomeView extends LinearLayout {
         int rows = (buttons.length + cols - 1) / cols;
         int size = (int) Math.min(MAX_DP * d, Math.min(w / (cols + 0.6f), h / (rows + 0.6f)));
         int m = size / 12;
+        // Empty the old rows first: a button still inside one cannot be added to a new row (crash on rotation).
+        for (int i = 0; i < getChildCount(); i++) ((LinearLayout) getChildAt(i)).removeAllViews();
         removeAllViews();
         LinearLayout row = null;
         for (int i = 0; i < buttons.length; i++) {
